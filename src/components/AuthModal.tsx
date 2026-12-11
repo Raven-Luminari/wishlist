@@ -227,7 +227,7 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
                   rows={2}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="e.g. Sweater size M, shoe US 10, favorite colors are forest green and charcoal"
+                  placeholder="e.g. Jumper size M, UK shoe 9, favorite colors are forest green and charcoal"
                   maxLength={260}
                   className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D8DEE6] rounded-lg text-[#111827] placeholder:text-[#94A3B8] focus:border-[#14533C] resize-none"
                 />

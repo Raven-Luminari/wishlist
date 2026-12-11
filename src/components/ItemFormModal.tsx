@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 interface ItemFormModalProps {
   categories: Category[];
   editingItem: WishlistItem | null;
+  allowCreateCategory?: boolean;
   onClose: () => void;
   onSaved: () => void;
   onCategoryCreated: (category: Category) => void;
@@ -14,6 +15,7 @@ interface ItemFormModalProps {
 export function ItemFormModal({
   categories,
   editingItem,
+  allowCreateCategory = true,
   onClose,
   onSaved,
   onCategoryCreated,
@@ -158,14 +160,16 @@ export function ItemFormModal({
                 <label htmlFor="item-category" className="block text-xs font-medium text-[#374151]">
                   Category
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setAddingCategory((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#14533C] hover:underline"
-                >
-                  <Plus className="w-3 h-3" aria-hidden="true" />
-                  New Category
-                </button>
+                {allowCreateCategory && (
+                  <button
+                    type="button"
+                    onClick={() => setAddingCategory((prev) => !prev)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#14533C] hover:underline"
+                  >
+                    <Plus className="w-3 h-3" aria-hidden="true" />
+                    New Category
+                  </button>
+                )}
               </div>
               <select
                 id="item-category"
@@ -184,7 +188,7 @@ export function ItemFormModal({
 
             <div>
               <label htmlFor="item-price" className="block text-xs font-medium text-[#374151] mb-1.5">
-                Approximate Price (USD)
+                Approximate Price (GBP £)
               </label>
               <input
                 id="item-price"
@@ -192,7 +196,7 @@ export function ItemFormModal({
                 inputMode="decimal"
                 value={priceText}
                 onChange={(e) => setPriceText(e.target.value)}
-                placeholder="e.g. 65.00"
+                placeholder="e.g. 45.00"
                 className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-[#D8DEE6] rounded-lg text-[#111827] placeholder:font-sans placeholder:text-[#94A3B8] focus:border-[#14533C]"
               />
             </div>

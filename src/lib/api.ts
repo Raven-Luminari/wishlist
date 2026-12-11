@@ -1,4 +1,5 @@
 import type {
+  AdminUserSummary,
   AuthUser,
   Category,
   PriorityLevel,
@@ -55,17 +56,17 @@ async function request<T>(
   return data as T;
 }
 
-export function formatPrice(priceCents: number | null, currency = 'USD'): string {
+export function formatPrice(priceCents: number | null, _currency = 'GBP'): string {
   if (priceCents === null || priceCents === undefined) return 'Price varies';
   try {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-GB', {
       style: 'currency',
-      currency,
+      currency: 'GBP',
       minimumFractionDigits: priceCents % 100 === 0 ? 0 : 2,
       maximumFractionDigits: 2,
     }).format(priceCents / 100);
   } catch {
-    return `$${(priceCents / 100).toFixed(2)}`;
+    return `£${(priceCents / 100).toFixed(2)}`;
   }
 }
 
@@ -94,6 +95,22 @@ export function isSafeImageSrc(url: string): boolean {
 }
 
 export const api = {
+  async getSetupStatus(): Promise<{ needsAdminSetup: boolean }> {
+    return request('/api/setup/status');
+  },
+
+  async setupAdmin(payload: {
+    displayName: string;
+    username: string;
+    pin: string;
+    bio: string;
+  }): Promise<{ token: string; user: AuthUser }> {
+    return request('/api/setup/admin', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   async register(payload: {
     displayName: string;
     username: string;
@@ -137,6 +154,53 @@ export const api = {
     return request('/api/auth/pin', {
       method: 'PATCH',
       body: JSON.stringify(payload),
+    });
+  },
+
+  async adminListUsers(): Promise<{ users: AdminUserSummary[] }> {
+    return request('/api/admin/users');
+  },
+
+  async adminCreateUser(payload: {
+    displayName: string;
+    username: string;
+    pin: string;
+    bio: string;
+    isAdmin: boolean;
+  }): Promise<{ user: AuthUser }> {
+    return request('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async adminUpdateUser(
+    id: string,
+    payload: {
+      displayName?: string;
+      username?: string;
+      bio?: string;
+      spoilerShield?: boolean;
+      wishlistPrivate?: boolean;
+      isAdmin?: boolean;
+    }
+  ): Promise<{ ok: boolean }> {
+    return request(`/api/admin/users/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async adminResetPin(id: string, newPin: string): Promise<{ ok: boolean }> {
+    return request(`/api/admin/users/${encodeURIComponent(id)}/pin`, {
+      method: 'PATCH',
+      body: JSON.stringify({ newPin }),
+    });
+  },
+
+  async adminDeleteUser(id: string): Promise<{ ok: boolean }> {
+    return request(`/api/admin/users/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     });
   },
 

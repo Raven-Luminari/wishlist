@@ -7,7 +7,7 @@ export interface PublicUser {
   bio: string;
   spoilerShield: boolean;
   wishlistPrivate: boolean;
-  isDemo: boolean;
+  isAdmin: boolean;
   itemCount: number;
   availableCount: number;
   claimedCount: number;
@@ -21,7 +21,12 @@ export interface AuthUser {
   bio: string;
   spoilerShield: boolean;
   wishlistPrivate: boolean;
+  isAdmin: boolean;
   createdAt: string;
+}
+
+export interface AdminUserSummary extends PublicUser {
+  claimsMadeCount: number;
 }
 
 export interface Category {

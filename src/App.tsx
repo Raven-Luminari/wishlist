@@ -24,14 +24,19 @@ import { ClaimModal } from './components/ClaimModal';
 import { AccountSettingsModal } from './components/AccountSettingsModal';
 import { ShoppingListView } from './components/ShoppingListView';
 import { PeopleDirectoryView } from './components/PeopleDirectoryView';
+import { AdminSetupView } from './components/AdminSetupView';
+import { AdminPanelView } from './components/AdminPanelView';
 
-type ActiveTab = 'wishlists' | 'mylist' | 'shopping' | 'people';
+type ActiveTab = 'wishlists' | 'mylist' | 'shopping' | 'people' | 'admin';
 type AvailabilityFilter = 'all' | 'available' | 'claimed';
 type SortMode = 'priority' | 'price_asc' | 'price_desc' | 'newest';
 
 const HERO_IMAGE_URL = '/src/assets/images/hero_winter_gifting_1797001339235.jpg';
 
 export default function App() {
+  const [setupChecking, setSetupChecking] = useState(true);
+  const [needsAdminSetup, setNeedsAdminSetup] = useState(false);
+
   const [activeTab, setActiveTab] = useState<ActiveTab>('wishlists');
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [users, setUsers] = useState<PublicUser[]>([]);
@@ -40,7 +45,7 @@ export default function App() {
   const [myCategories, setMyCategories] = useState<Category[]>([]);
   const [myClaims, setMyClaims] = useState<ShoppingClaimItem[]>([]);
 
-  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [loadingUsers, setLoadingUsers] = useState(false);
   const [loadingWishlist, setLoadingWishlist] = useState(false);
   const [loadingClaims, setLoadingClaims] = useState(false);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
@@ -115,42 +120,77 @@ export default function App() {
     }
   }, [currentUser]);
 
-  // Initial boot load
+  // Initial boot: check if fresh install needs admin setup first
   useEffect(() => {
-    loadUsers().then((loaded) => {
-      if (loaded.length > 0) {
-        setSelectedUsername((prev) => prev || loaded[0].username);
-      }
-    });
+    let cancelled = false;
+    api
+      .getSetupStatus()
+      .then(async (status) => {
+        if (cancelled) return;
+        setNeedsAdminSetup(status.needsAdminSetup);
+        if (!status.needsAdminSetup) {
+          const loaded = await loadUsers();
+          if (!cancelled && loaded.length > 0) {
+            setSelectedUsername((prev) => prev || loaded[0].username);
+          }
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setBannerError(err instanceof Error ? err.message : 'Could not connect to server.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSetupChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [loadUsers]);
 
   // Fetch active wishlist whenever selected username, auth user, or reveal changes
   useEffect(() => {
-    if (selectedUsername) {
+    if (!needsAdminSetup && selectedUsername) {
       const isOwn = currentUser?.username === selectedUsername;
       loadWishlist(selectedUsername, isOwn ? revealOwnClaims : false);
     }
-  }, [selectedUsername, currentUser, revealOwnClaims, loadWishlist]);
+  }, [needsAdminSetup, selectedUsername, currentUser, revealOwnClaims, loadWishlist]);
 
-  // Fetch shopping claims when signed in
+  // Fetch shopping claims & own categories when signed in
   useEffect(() => {
-    if (currentUser) {
+    if (!needsAdminSetup && currentUser) {
       loadMyClaims();
-    } else {
+    } else if (!currentUser) {
       setMyClaims([]);
+      setMyCategories([]);
     }
-  }, [currentUser, loadMyClaims]);
+  }, [needsAdminSetup, currentUser, loadMyClaims]);
 
   const refreshAll = useCallback(async () => {
-    await loadUsers();
-    if (selectedUsername) {
-      const isOwn = currentUser?.username === selectedUsername;
-      await loadWishlist(selectedUsername, isOwn ? revealOwnClaims : false);
+    const loadedUsers = await loadUsers();
+    let targetUsername = selectedUsername;
+    if (targetUsername && !loadedUsers.some((u) => u.username === targetUsername)) {
+      targetUsername = loadedUsers[0]?.username ?? '';
+      setSelectedUsername(targetUsername);
+    }
+    if (targetUsername) {
+      const isOwn = currentUser?.username === targetUsername;
+      await loadWishlist(targetUsername, isOwn ? revealOwnClaims : false);
+    } else {
+      setWishlist(null);
     }
     if (currentUser) {
       await loadMyClaims();
     }
   }, [loadUsers, loadWishlist, loadMyClaims, selectedUsername, currentUser, revealOwnClaims]);
+
+  const handleAdminSetupComplete = async (adminUser: AuthUser) => {
+    setCurrentUser(adminUser);
+    setNeedsAdminSetup(false);
+    await loadUsers();
+    setSelectedUsername(adminUser.username);
+    setActiveTab('mylist');
+  };
 
   const handleSelectPerson = (username: string, goToTab: ActiveTab = 'wishlists') => {
     setSelectedUsername(username);
@@ -193,7 +233,7 @@ export default function App() {
     setSettingsOpen(false);
     setRevealOwnClaims(false);
     const refreshed = await loadUsers();
-    if (activeTab === 'mylist' || activeTab === 'shopping') {
+    if (activeTab === 'mylist' || activeTab === 'shopping' || activeTab === 'admin') {
       setActiveTab('wishlists');
     }
     if (refreshed.length > 0 && !refreshed.some((u) => u.username === selectedUsername)) {
@@ -285,7 +325,28 @@ export default function App() {
     [wishlist]
   );
 
+  if (setupChecking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] text-sm text-[#64748B]">
+        Loading Wishlist...
+      </div>
+    );
+  }
+
+  if (needsAdminSetup) {
+    return (
+      <AdminSetupView
+        heroImageUrl={HERO_IMAGE_URL}
+        onCompleted={handleAdminSetupComplete}
+      />
+    );
+  }
+
   const isViewingWishlistWorkspace = activeTab === 'wishlists' || activeTab === 'mylist';
+  const canOpenItemModal =
+    itemModalOpen &&
+    wishlist &&
+    (wishlist.isOwner || (Boolean(currentUser?.isAdmin) && Boolean(editingItem)));
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#111827]">
@@ -302,7 +363,7 @@ export default function App() {
             Wishlist
           </button>
 
-          {/* Zone 2: 4 Clean Single-Line Nav Links */}
+          {/* Zone 2: 4–5 Clean Single-Line Nav Links */}
           <nav
             aria-label="Primary navigation"
             className="hidden md:flex items-center gap-7 text-sm font-medium text-[#525C6A]"
@@ -351,6 +412,19 @@ export default function App() {
             >
               People
             </button>
+            {currentUser?.isAdmin && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('admin')}
+                className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
+                  activeTab === 'admin'
+                    ? 'text-[#111827] border-[#14533C]'
+                    : 'border-transparent hover:text-[#111827]'
+                }`}
+              >
+                Admin
+              </button>
+            )}
           </nav>
 
           {/* Zone 3: Single Primary Action */}
@@ -376,7 +450,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Mobile Nav Strip (non-sticky so mobile viewport stays open) */}
+        {/* Mobile Nav Strip */}
         <nav
           aria-label="Mobile navigation"
           className="md:hidden px-5 pb-3 flex items-center gap-5 overflow-x-auto text-xs font-medium text-[#525C6A] border-t border-[#F1F5F9] pt-2.5"
@@ -409,6 +483,15 @@ export default function App() {
           >
             People
           </button>
+          {currentUser?.isAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('admin')}
+              className={`whitespace-nowrap shrink-0 ${activeTab === 'admin' ? 'text-[#14533C] font-semibold' : ''}`}
+            >
+              Admin
+            </button>
+          )}
         </nav>
       </header>
 
@@ -476,7 +559,7 @@ export default function App() {
                   onClick={() => setActiveTab('people')}
                   className="text-sm font-medium text-[#374151] hover:text-[#14533C] underline underline-offset-4 decoration-[#CBD5E1] hover:decoration-[#14533C] whitespace-nowrap"
                 >
-                  View all {users.length} wishlists
+                  View all {users.length} {users.length === 1 ? 'wishlist' : 'wishlists'}
                 </button>
               </div>
             </div>
@@ -575,7 +658,7 @@ export default function App() {
                           </span>
                         </>
                       )}
-                      {wishlist.isOwner && wishlist.owner.wishlistPrivate && (
+                      {wishlist.owner.wishlistPrivate && (
                         <>
                           <span aria-hidden="true" className="text-[#CBD5E1]">
                             ·
@@ -771,7 +854,7 @@ export default function App() {
                         </p>
                         <p className="text-sm text-[#64748B] max-w-md mx-auto">
                           {wishlist.isOwner
-                            ? 'Add items with store links, approximate prices, categories, and priority ratings so friends and family know exactly what you would love.'
+                            ? 'Add items with store links, approximate GBP prices, categories, and priority ratings so friends and family know exactly what you would love.'
                             : 'Check back soon or browse another family member’s list.'}
                         </p>
                         {wishlist.isOwner && (
@@ -816,6 +899,7 @@ export default function App() {
                         key={item.id}
                         item={item}
                         isOwner={wishlist.isOwner}
+                        isAdmin={Boolean(currentUser?.isAdmin)}
                         spoilerShieldActive={wishlist.spoilerShieldActive}
                         busy={actionBusyId === item.id}
                         onClaim={(target) => setClaimingItem(target)}
@@ -861,13 +945,22 @@ export default function App() {
             onCreateAccount={() => setAuthModalMode('register')}
           />
         )}
+
+        {/* Admin Panel View */}
+        {activeTab === 'admin' && currentUser?.isAdmin && (
+          <AdminPanelView
+            currentUser={currentUser}
+            onDataChanged={refreshAll}
+            onSelectWishlist={(username) => handleSelectPerson(username, 'wishlists')}
+          />
+        )}
       </main>
 
       {/* Quiet Editorial Footer */}
       <footer className="mt-auto border-t border-[#E4E7EC] bg-white">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
           <p>Wishlist · Private Christmas Wishlists for Friends &amp; Family</p>
-          <p>Self-hosted SQLite persistence · PIN-protected accounts</p>
+          <p>Self-hosted SQLite persistence · PIN-protected accounts · GBP (£)</p>
         </div>
       </footer>
 
@@ -880,10 +973,11 @@ export default function App() {
         />
       )}
 
-      {itemModalOpen && wishlist && wishlist.isOwner && (
+      {canOpenItemModal && wishlist && (
         <ItemFormModal
           categories={wishlist.categories}
           editingItem={editingItem}
+          allowCreateCategory={wishlist.isOwner}
           onClose={() => {
             setItemModalOpen(false);
             setEditingItem(null);
@@ -945,7 +1039,7 @@ export default function App() {
               Remove gift idea?
             </h2>
             <p className="text-sm text-[#525C6A] leading-relaxed">
-              &ldquo;{confirmDeleteItem.title}&rdquo; will be removed from your wishlist. This
+              &ldquo;{confirmDeleteItem.title}&rdquo; will be removed from this wishlist. This
               cannot be undone.
             </p>
             <div className="flex items-center justify-end gap-2.5 pt-2">

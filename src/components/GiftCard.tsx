@@ -12,6 +12,7 @@ import {
 interface GiftCardProps {
   item: WishlistItem;
   isOwner: boolean;
+  isAdmin?: boolean;
   spoilerShieldActive: boolean;
   onClaim: (item: WishlistItem) => void;
   onUnclaim: (item: WishlistItem) => void;
@@ -23,6 +24,7 @@ interface GiftCardProps {
 export function GiftCard({
   item,
   isOwner,
+  isAdmin = false,
   spoilerShieldActive,
   onClaim,
   onUnclaim,
@@ -33,7 +35,11 @@ export function GiftCard({
   const [imgFailed, setImgFailed] = useState(false);
   const showImage = Boolean(item.imageUrl && isSafeImageSrc(item.imageUrl) && !imgFailed);
   const canGuestUnclaim = !isOwner && item.isClaimed && hasGuestClaimToken(item.id);
-  const canUnclaim = item.claimedByMe || canGuestUnclaim || (isOwner && item.isClaimed && !spoilerShieldActive);
+  const canUnclaim =
+    item.claimedByMe ||
+    canGuestUnclaim ||
+    (isOwner && item.isClaimed && !spoilerShieldActive) ||
+    (isAdmin && item.isClaimed && !spoilerShieldActive);
   const safeStoreUrl = isSafeHttpUrl(item.storeUrl) ? item.storeUrl : '';
 
   return (
@@ -156,7 +162,7 @@ export function GiftCard({
             {formatPrice(item.priceCents, item.currency)}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {isOwner ? (
               <>
                 {canUnclaim && (
@@ -189,31 +195,60 @@ export function GiftCard({
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>
               </>
-            ) : item.isClaimed ? (
-              canUnclaim ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onUnclaim(item)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#374151] border border-[#D8DEE6] bg-white hover:bg-[#F8FAFC] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
-                >
-                  <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  Unclaim
-                </button>
-              ) : (
-                <span className="text-xs font-medium text-[#64748B] whitespace-nowrap shrink-0">
-                  Reserved
-                </span>
-              )
             ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onClaim(item)}
-                className="px-4 py-2 text-xs font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
-              >
-                Claim Gift
-              </button>
+              <>
+                {isAdmin && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onEdit(item)}
+                      aria-label={`Edit ${item.title}`}
+                      title="Admin edit item"
+                      className="inline-flex items-center justify-center p-2 text-[#64748B] hover:text-[#111827] hover:bg-[#F1F5F9] rounded-lg transition-colors shrink-0 disabled:opacity-50"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onDelete(item)}
+                      aria-label={`Delete ${item.title}`}
+                      title="Admin delete item"
+                      className="inline-flex items-center justify-center p-2 text-[#64748B] hover:text-[#9F1D35] hover:bg-[#FEF2F2] rounded-lg transition-colors shrink-0 disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+
+                {item.isClaimed ? (
+                  canUnclaim ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onUnclaim(item)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#374151] border border-[#D8DEE6] bg-white hover:bg-[#F8FAFC] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                    >
+                      <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      {item.claimedByMe || canGuestUnclaim ? 'Unclaim' : 'Clear claim'}
+                    </button>
+                  ) : (
+                    <span className="text-xs font-medium text-[#64748B] whitespace-nowrap shrink-0">
+                      Reserved
+                    </span>
+                  )
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onClaim(item)}
+                    className="px-4 py-2 text-xs font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                  >
+                    Claim Gift
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>

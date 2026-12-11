@@ -38,6 +38,7 @@ export function initDatabase(): DatabaseSync {
       pin_hash TEXT NOT NULL,
       spoiler_shield INTEGER NOT NULL DEFAULT 1,
       wishlist_private INTEGER NOT NULL DEFAULT 0,
+      is_admin INTEGER NOT NULL DEFAULT 0,
       is_demo INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
@@ -68,7 +69,7 @@ export function initDatabase(): DatabaseSync {
       title TEXT NOT NULL,
       description TEXT NOT NULL DEFAULT '',
       price_cents INTEGER,
-      currency TEXT NOT NULL DEFAULT 'USD',
+      currency TEXT NOT NULL DEFAULT 'GBP',
       store_name TEXT NOT NULL DEFAULT '',
       store_url TEXT NOT NULL DEFAULT '',
       image_url TEXT NOT NULL DEFAULT '',
@@ -88,8 +89,22 @@ export function initDatabase(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS idx_items_claimer ON wishlist_items(claimed_by_user_id);
   `);
 
-  seedInitialShowcase(db);
+  runMigrations(db);
   return db;
+}
+
+function runMigrations(db: DatabaseSync): void {
+  const columns = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
+  const hasIsAdmin = columns.some((c) => c.name === 'is_admin');
+  if (!hasIsAdmin) {
+    db.exec('ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0;');
+  }
+
+  // Remove any legacy demo accounts from prior versions so installs start clean
+  db.exec('DELETE FROM users WHERE is_demo = 1;');
+
+  // Ensure all item currencies default to GBP
+  db.exec("UPDATE wishlist_items SET currency = 'GBP' WHERE currency != 'GBP';");
 }
 
 export function createDefaultCategoriesForUser(db: DatabaseSync, userId: string): Map<string, string> {
@@ -103,228 +118,4 @@ export function createDefaultCategoriesForUser(db: DatabaseSync, userId: string)
     map.set(name, id);
   });
   return map;
-}
-
-function seedInitialShowcase(db: DatabaseSync): void {
-  const countRow = db.prepare('SELECT COUNT(*) as total FROM users').get() as { total: number };
-  if (countRow.total > 0) return;
-
-  const now = new Date().toISOString();
-
-  const insertUser = db.prepare(`
-    INSERT INTO users (id, username, display_name, bio, pin_hash, spoiler_shield, wishlist_private, is_demo, created_at)
-    VALUES (?, ?, ?, ?, 'DEMO_LOCKED', 1, 0, 1, ?)
-  `);
-
-  const insertItem = db.prepare(`
-    INSERT INTO wishlist_items (
-      id, user_id, category_id, title, description, price_cents, currency,
-      store_name, store_url, image_url, priority,
-      claimed_by_user_id, claimed_by_name, claim_note, claim_token_hash, claimed_at,
-      purchased, wrapped, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, ?, NULL, ?, '', '', ?, 0, 0, ?, ?)
-  `);
-
-  // Profile 1: Clara
-  const claraId = crypto.randomUUID();
-  insertUser.run(
-    claraId,
-    'clara',
-    'Clara Lindqvist',
-    'Knitwear size M · Shoe US 8 · Loves morning pour-over coffee, architectural books, and warm wool textures.',
-    now
-  );
-  const claraCats = createDefaultCategoriesForUser(db, claraId);
-
-  insertItem.run(
-    crypto.randomUUID(),
-    claraId,
-    claraCats.get('Home & Living') ?? null,
-    'Stagg EKG Electric Pour-Over Kettle',
-    'Matte black with the smoked walnut handle and lid pull. Variable temperature control for daily V60 brewing.',
-    19500,
-    'Fellow',
-    'https://fellowproducts.com',
-    '/src/assets/images/gift_pour_over_kettle_1797001341657.jpg',
-    3,
-    '',
-    null,
-    now,
-    now
-  );
-
-  insertItem.run(
-    crypto.randomUUID(),
-    claraId,
-    claraCats.get('Home & Living') ?? null,
-    'Herringbone Merino Wool Throw',
-    'Slate grey and natural oat weave, 130 × 180 cm. Looking for a warm sofa blanket for winter reading.',
-    14500,
-    'Klippan Yllefabrik',
-    'https://klippanyllefabrik.se',
-    '/src/assets/images/gift_wool_throw_1797001364168.jpg',
-    3,
-    'Aunt Ingrid',
-    now,
-    now,
-    now
-  );
-
-  insertItem.run(
-    crypto.randomUUID(),
-    claraId,
-    claraCats.get('Books & Audio') ?? null,
-    'The Architecture of Happiness — Hardcover',
-    'Alain de Botton hardcover edition. Secondhand copy in good condition is equally welcome.',
-    2800,
-    'Bookshop.org',
-    'https://bookshop.org',
-    '',
-    2,
-    '',
-    null,
-    now,
-    now
-  );
-
-  insertItem.run(
-    crypto.randomUUID(),
-    claraId,
-    claraCats.get('Stocking Stuffers') ?? null,
-    'Hinoki & Cedar Beeswax Taper Candles (Set of 6)',
-    'Unscented or subtle cedar dipped tapers in cream or deep spruce green for the dining table.',
-    2400,
-    'Nordic Nest',
-    'https://nordicnest.com',
-    '',
-    1,
-    '',
-    null,
-    now,
-    now
-  );
-
-  // Profile 2: Marcus
-  const marcusId = crypto.randomUUID();
-  insertUser.run(
-    marcusId,
-    'marcus',
-    'Marcus Holloway',
-    'Shirt size L · Always tinkering with home servers, desk ergonomics, and weekend vinyl listening.',
-    now
-  );
-  const marcusCats = createDefaultCategoriesForUser(db, marcusId);
-
-  insertItem.run(
-    crypto.randomUUID(),
-    marcusId,
-    marcusCats.get('Tech & Desk') ?? null,
-    '65% Anodized Aluminum Mechanical Keyboard',
-    'Silver aluminum chassis with tactile quiet switches and clean botanical green accent keycaps. Wireless Bluetooth + USB-C.',
-    16900,
-    'Keychron',
-    'https://keychron.com',
-    '/src/assets/images/gift_mechanical_keyboard_1797001344157.jpg',
-    3,
-    '',
-    null,
-    now,
-    now
-  );
-
-  insertItem.run(
-    crypto.randomUUID(),
-    marcusId,
-    marcusCats.get('Books & Audio') ?? null,
-    'Walnut Belt-Drive Turntable',
-    'Natural walnut plinth with brushed aluminum platter and built-in switchable phono preamp.',
-    34900,
-    'Turntable Lab',
-    'https://turntablelab.com',
-    '/src/assets/images/gift_vinyl_turntable_1797001345109.jpg',
-    2,
-    '',
-    null,
-    now,
-    now
-  );
-
-  insertItem.run(
-    crypto.randomUUID(),
-    marcusId,
-    marcusCats.get('Stocking Stuffers') ?? null,
-    'Precision Driver Bit Kit (64-Piece)',
-    'Magnetic aluminum case with Torx and hex micro bits for server and electronics builds.',
-    3999,
-    'iFixit',
-    'https://ifixit.com',
-    '',
-    2,
-    'Mom & Dad',
-    now,
-    now,
-    now
-  );
-
-  // Profile 3: Elena
-  const elenaId = crypto.randomUUID();
-  insertUser.run(
-    elenaId,
-    'elena',
-    'Elena Vance',
-    'Size S · Avid baker, trail runner, and collector of ceramic mugs and sourdough tools.',
-    now
-  );
-  const elenaCats = createDefaultCategoriesForUser(db, elenaId);
-
-  insertItem.run(
-    crypto.randomUUID(),
-    elenaId,
-    elenaCats.get('Home & Living') ?? null,
-    'Enameled Cast Iron Dutch Oven (5.5 qt)',
-    'Deep forest green or oyster grey finish. Mainly for baking crusty country boules and winter stews.',
-    22000,
-    'Williams Sonoma',
-    'https://williams-sonoma.com',
-    '',
-    3,
-    '',
-    null,
-    now,
-    now
-  );
-
-  insertItem.run(
-    crypto.randomUUID(),
-    elenaId,
-    elenaCats.get('Experiences') ?? null,
-    'Artisan Pottery Wheel Workshop Voucher',
-    'A Saturday afternoon introductory wheel-throwing class for two at the local ceramic studio.',
-    9500,
-    'Local Clay Studio',
-    '',
-    '',
-    2,
-    '',
-    null,
-    now,
-    now
-  );
-
-  insertItem.run(
-    crypto.randomUUID(),
-    elenaId,
-    elenaCats.get('Apparel') ?? null,
-    'Merino Wool Thermal Running Gloves',
-    'Size Small in charcoal black with touchscreen fingertips for frosty morning runs.',
-    3600,
-    'REI',
-    'https://rei.com',
-    '',
-    1,
-    '',
-    null,
-    now,
-    now
-  );
 }

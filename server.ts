@@ -24,6 +24,7 @@ interface AuthContext {
   bio: string;
   spoilerShield: boolean;
   wishlistPrivate: boolean;
+  isAdmin: boolean;
   createdAt: string;
 }
 
@@ -47,6 +48,13 @@ app.use((_req, res, next) => {
   next();
 });
 
+function hasAnyAdmin(): boolean {
+  const row = db
+    .prepare('SELECT COUNT(*) as total FROM users WHERE is_admin = 1')
+    .get() as { total: number };
+  return Number(row.total) > 0;
+}
+
 // Optional Bearer auth resolver
 app.use((req: AuthedRequest, _res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
@@ -63,7 +71,7 @@ app.use((req: AuthedRequest, _res: Response, next: NextFunction) => {
   const nowIso = new Date().toISOString();
   const row = db
     .prepare(
-      `SELECT u.id, u.username, u.display_name, u.bio, u.spoiler_shield, u.wishlist_private, u.created_at
+      `SELECT u.id, u.username, u.display_name, u.bio, u.spoiler_shield, u.wishlist_private, u.is_admin, u.created_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ? AND s.expires_at > ?`
@@ -76,6 +84,7 @@ app.use((req: AuthedRequest, _res: Response, next: NextFunction) => {
         bio: string;
         spoiler_shield: number;
         wishlist_private: number;
+        is_admin: number;
         created_at: string;
       }
     | undefined;
@@ -88,6 +97,7 @@ app.use((req: AuthedRequest, _res: Response, next: NextFunction) => {
       bio: row.bio,
       spoilerShield: row.spoiler_shield === 1,
       wishlistPrivate: row.wishlist_private === 1,
+      isAdmin: row.is_admin === 1,
       createdAt: row.created_at,
     };
     req.authTokenHash = tokenHash;
@@ -98,6 +108,18 @@ app.use((req: AuthedRequest, _res: Response, next: NextFunction) => {
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
   if (!req.authUser) {
     res.status(401).json({ error: 'Please sign in with your PIN to continue.' });
+    return;
+  }
+  next();
+}
+
+function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction): void {
+  if (!req.authUser) {
+    res.status(401).json({ error: 'Please sign in with your PIN to continue.' });
+    return;
+  }
+  if (!req.authUser.isAdmin) {
+    res.status(403).json({ error: 'Admin access is required for this action.' });
     return;
   }
   next();
@@ -119,9 +141,96 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
+// --- FIRST-RUN ADMIN SETUP ROUTES ---
+
+app.get('/api/setup/status', (_req, res) => {
+  res.json({ needsAdminSetup: !hasAnyAdmin() });
+});
+
+app.post('/api/setup/admin', (req: AuthedRequest, res: Response) => {
+  const displayName = clampText(req.body?.displayName, 60);
+  const username = normalizeUsername(req.body?.username);
+  const pin = validatePin(req.body?.pin);
+  const bio = clampText(req.body?.bio, 260);
+
+  if (!displayName || displayName.length < 2) {
+    res.status(400).json({ error: 'Display name must be at least 2 characters.' });
+    return;
+  }
+  if (!username) {
+    res.status(400).json({
+      error: 'Username must be 2–30 characters using lowercase letters, numbers, hyphens, or underscores.',
+    });
+    return;
+  }
+  if (!pin) {
+    res.status(400).json({ error: 'Admin PIN must be 4 to 8 digits.' });
+    return;
+  }
+
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const pinHash = hashPin(pin);
+
+  // Atomic one-time claim transaction so concurrent requests cannot create two bootstrap admins
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const adminCount = db
+      .prepare('SELECT COUNT(*) as total FROM users WHERE is_admin = 1')
+      .get() as { total: number };
+    if (Number(adminCount.total) > 0) {
+      db.exec('ROLLBACK');
+      res.status(403).json({ error: 'Admin setup has already been completed.' });
+      return;
+    }
+
+    const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+    if (existing) {
+      db.exec('ROLLBACK');
+      res.status(409).json({ error: 'That username is already taken.' });
+      return;
+    }
+
+    db.prepare(
+      `INSERT INTO users (id, username, display_name, bio, pin_hash, spoiler_shield, wishlist_private, is_admin, is_demo, created_at)
+       VALUES (?, ?, ?, ?, ?, 1, 0, 1, 0, ?)`
+    ).run(id, username, displayName, bio, pinHash, now);
+
+    createDefaultCategoriesForUser(db, id);
+    const token = issueSession(id);
+    db.exec('COMMIT');
+
+    res.status(201).json({
+      token,
+      user: {
+        id,
+        username,
+        displayName,
+        bio,
+        spoilerShield: true,
+        wishlistPrivate: false,
+        isAdmin: true,
+        createdAt: now,
+      },
+    });
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore rollback error
+    }
+    throw err;
+  }
+});
+
 // --- AUTH ROUTES ---
 
 app.post('/api/auth/register', (req: AuthedRequest, res: Response) => {
+  if (!hasAnyAdmin()) {
+    res.status(403).json({ error: 'Initial admin setup must be completed first.' });
+    return;
+  }
+
   const displayName = clampText(req.body?.displayName, 60);
   const username = normalizeUsername(req.body?.username);
   const pin = validatePin(req.body?.pin);
@@ -153,8 +262,8 @@ app.post('/api/auth/register', (req: AuthedRequest, res: Response) => {
   const pinHash = hashPin(pin);
 
   db.prepare(
-    `INSERT INTO users (id, username, display_name, bio, pin_hash, spoiler_shield, wishlist_private, is_demo, created_at)
-     VALUES (?, ?, ?, ?, ?, 1, 0, 0, ?)`
+    `INSERT INTO users (id, username, display_name, bio, pin_hash, spoiler_shield, wishlist_private, is_admin, is_demo, created_at)
+     VALUES (?, ?, ?, ?, ?, 1, 0, 0, 0, ?)`
   ).run(id, username, displayName, bio, pinHash, now);
 
   createDefaultCategoriesForUser(db, id);
@@ -169,6 +278,7 @@ app.post('/api/auth/register', (req: AuthedRequest, res: Response) => {
       bio,
       spoilerShield: true,
       wishlistPrivate: false,
+      isAdmin: false,
       createdAt: now,
     },
   });
@@ -193,7 +303,7 @@ app.post('/api/auth/login', (req: AuthedRequest, res: Response) => {
 
   const row = db
     .prepare(
-      `SELECT id, username, display_name, bio, pin_hash, spoiler_shield, wishlist_private, is_demo, created_at
+      `SELECT id, username, display_name, bio, pin_hash, spoiler_shield, wishlist_private, is_admin, created_at
        FROM users WHERE username = ?`
     )
     .get(username) as
@@ -205,12 +315,12 @@ app.post('/api/auth/login', (req: AuthedRequest, res: Response) => {
         pin_hash: string;
         spoiler_shield: number;
         wishlist_private: number;
-        is_demo: number;
+        is_admin: number;
         created_at: string;
       }
     | undefined;
 
-  if (!row || row.is_demo === 1 || !verifyPin(pin, row.pin_hash)) {
+  if (!row || !verifyPin(pin, row.pin_hash)) {
     pinRateLimiter.recordFailure(rateKey);
     res.status(401).json({ error: 'Incorrect username or PIN.' });
     return;
@@ -228,6 +338,7 @@ app.post('/api/auth/login', (req: AuthedRequest, res: Response) => {
       bio: row.bio,
       spoilerShield: row.spoiler_shield === 1,
       wishlistPrivate: row.wishlist_private === 1,
+      isAdmin: row.is_admin === 1,
       createdAt: row.created_at,
     },
   });
@@ -299,7 +410,6 @@ app.patch('/api/auth/pin', requireAuth, (req: AuthedRequest, res: Response) => {
 
   const nextHash = hashPin(newPin);
   db.prepare('UPDATE users SET pin_hash = ? WHERE id = ?').run(nextHash, user.id);
-  // Keep current session active, revoke any other sessions for security
   if (req.authTokenHash) {
     db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(
       user.id,
@@ -310,10 +420,298 @@ app.patch('/api/auth/pin', requireAuth, (req: AuthedRequest, res: Response) => {
   res.json({ ok: true });
 });
 
+// --- ADMIN ACCOUNT MANAGEMENT ROUTES ---
+
+app.get('/api/admin/users', requireAdmin, (_req: AuthedRequest, res: Response) => {
+  const rows = db
+    .prepare(
+      `SELECT
+        u.id,
+        u.username,
+        u.display_name,
+        u.bio,
+        u.spoiler_shield,
+        u.wishlist_private,
+        u.is_admin,
+        u.created_at,
+        (SELECT COUNT(*) FROM wishlist_items i WHERE i.user_id = u.id) as item_count,
+        (SELECT COUNT(*) FROM wishlist_items i WHERE i.user_id = u.id AND i.claimed_at IS NOT NULL) as claimed_count,
+        (SELECT COUNT(*) FROM wishlist_items i WHERE i.claimed_by_user_id = u.id) as claims_made_count
+       FROM users u
+       ORDER BY u.is_admin DESC, u.created_at ASC`
+    )
+    .all() as Array<{
+    id: string;
+    username: string;
+    display_name: string;
+    bio: string;
+    spoiler_shield: number;
+    wishlist_private: number;
+    is_admin: number;
+    created_at: string;
+    item_count: number;
+    claimed_count: number;
+    claims_made_count: number;
+  }>;
+
+  const users = rows.map((row) => {
+    const itemCount = Number(row.item_count ?? 0);
+    const claimedCount = Number(row.claimed_count ?? 0);
+    return {
+      id: row.id,
+      username: row.username,
+      displayName: row.display_name,
+      bio: row.bio,
+      spoilerShield: row.spoiler_shield === 1,
+      wishlistPrivate: row.wishlist_private === 1,
+      isAdmin: row.is_admin === 1,
+      itemCount,
+      availableCount: Math.max(0, itemCount - claimedCount),
+      claimedCount,
+      claimsMadeCount: Number(row.claims_made_count ?? 0),
+      createdAt: row.created_at,
+    };
+  });
+
+  res.json({ users });
+});
+
+app.post('/api/admin/users', requireAdmin, (req: AuthedRequest, res: Response) => {
+  const displayName = clampText(req.body?.displayName, 60);
+  const username = normalizeUsername(req.body?.username);
+  const pin = validatePin(req.body?.pin);
+  const bio = clampText(req.body?.bio, 260);
+  const isAdmin = req.body?.isAdmin === true;
+
+  if (!displayName || displayName.length < 2) {
+    res.status(400).json({ error: 'Display name must be at least 2 characters.' });
+    return;
+  }
+  if (!username) {
+    res.status(400).json({
+      error: 'Username must be 2–30 characters using lowercase letters, numbers, hyphens, or underscores.',
+    });
+    return;
+  }
+  if (!pin) {
+    res.status(400).json({ error: 'PIN must be 4 to 8 digits.' });
+    return;
+  }
+
+  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+  if (existing) {
+    res.status(409).json({ error: 'That username is already taken.' });
+    return;
+  }
+
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const pinHash = hashPin(pin);
+
+  db.prepare(
+    `INSERT INTO users (id, username, display_name, bio, pin_hash, spoiler_shield, wishlist_private, is_admin, is_demo, created_at)
+     VALUES (?, ?, ?, ?, ?, 1, 0, ?, 0, ?)`
+  ).run(id, username, displayName, bio, pinHash, isAdmin ? 1 : 0, now);
+
+  createDefaultCategoriesForUser(db, id);
+
+  res.status(201).json({
+    user: {
+      id,
+      username,
+      displayName,
+      bio,
+      spoilerShield: true,
+      wishlistPrivate: false,
+      isAdmin,
+      createdAt: now,
+    },
+  });
+});
+
+app.patch('/api/admin/users/:id', requireAdmin, (req: AuthedRequest, res: Response) => {
+  const target = db
+    .prepare(
+      `SELECT id, username, display_name, bio, spoiler_shield, wishlist_private, is_admin
+       FROM users WHERE id = ?`
+    )
+    .get(req.params.id) as
+    | {
+        id: string;
+        username: string;
+        display_name: string;
+        bio: string;
+        spoiler_shield: number;
+        wishlist_private: number;
+        is_admin: number;
+      }
+    | undefined;
+
+  if (!target) {
+    res.status(404).json({ error: 'Account not found.' });
+    return;
+  }
+
+  const displayName =
+    req.body?.displayName !== undefined
+      ? clampText(req.body.displayName, 60)
+      : target.display_name;
+  if (!displayName || displayName.length < 2) {
+    res.status(400).json({ error: 'Display name must be at least 2 characters.' });
+    return;
+  }
+
+  let username = target.username;
+  if (req.body?.username !== undefined) {
+    const normalized = normalizeUsername(req.body.username);
+    if (!normalized) {
+      res.status(400).json({
+        error: 'Username must be 2–30 characters using lowercase letters, numbers, hyphens, or underscores.',
+      });
+      return;
+    }
+    if (normalized !== target.username) {
+      const clash = db.prepare('SELECT id FROM users WHERE username = ?').get(normalized);
+      if (clash) {
+        res.status(409).json({ error: 'That username is already in use.' });
+        return;
+      }
+      username = normalized;
+    }
+  }
+
+  const bio = req.body?.bio !== undefined ? clampText(req.body.bio, 260) : target.bio;
+  const spoilerShield =
+    typeof req.body?.spoilerShield === 'boolean'
+      ? req.body.spoilerShield
+      : target.spoiler_shield === 1;
+  const wishlistPrivate =
+    typeof req.body?.wishlistPrivate === 'boolean'
+      ? req.body.wishlistPrivate
+      : target.wishlist_private === 1;
+  const isAdmin =
+    typeof req.body?.isAdmin === 'boolean' ? req.body.isAdmin : target.is_admin === 1;
+
+  if (target.is_admin === 1 && !isAdmin) {
+    const adminCount = db
+      .prepare('SELECT COUNT(*) as total FROM users WHERE is_admin = 1')
+      .get() as { total: number };
+    if (Number(adminCount.total) <= 1) {
+      res.status(400).json({ error: 'Cannot remove admin access from the only admin account.' });
+      return;
+    }
+  }
+
+  db.prepare(
+    `UPDATE users
+     SET username = ?, display_name = ?, bio = ?, spoiler_shield = ?, wishlist_private = ?, is_admin = ?
+     WHERE id = ?`
+  ).run(
+    username,
+    displayName,
+    bio,
+    spoilerShield ? 1 : 0,
+    wishlistPrivate ? 1 : 0,
+    isAdmin ? 1 : 0,
+    target.id
+  );
+
+  // Keep claimed_by_name in sync if display name changed
+  if (displayName !== target.display_name) {
+    db.prepare('UPDATE wishlist_items SET claimed_by_name = ? WHERE claimed_by_user_id = ?').run(
+      displayName,
+      target.id
+    );
+  }
+
+  res.json({ ok: true });
+});
+
+app.patch('/api/admin/users/:id/pin', requireAdmin, (req: AuthedRequest, res: Response) => {
+  const newPin = validatePin(req.body?.newPin);
+  if (!newPin) {
+    res.status(400).json({ error: 'New PIN must be 4 to 8 digits.' });
+    return;
+  }
+
+  const target = db.prepare('SELECT id FROM users WHERE id = ?').get(req.params.id) as
+    | { id: string }
+    | undefined;
+  if (!target) {
+    res.status(404).json({ error: 'Account not found.' });
+    return;
+  }
+
+  const nextHash = hashPin(newPin);
+  db.prepare('UPDATE users SET pin_hash = ? WHERE id = ?').run(nextHash, target.id);
+
+  // Revoke existing sessions for the reset account (keep admin's own active token if resetting self)
+  if (target.id === req.authUser!.id && req.authTokenHash) {
+    db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(
+      target.id,
+      req.authTokenHash
+    );
+  } else {
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(target.id);
+  }
+
+  res.json({ ok: true });
+});
+
+app.delete('/api/admin/users/:id', requireAdmin, (req: AuthedRequest, res: Response) => {
+  const target = db
+    .prepare('SELECT id, is_admin FROM users WHERE id = ?')
+    .get(req.params.id) as { id: string; is_admin: number } | undefined;
+
+  if (!target) {
+    res.status(404).json({ error: 'Account not found.' });
+    return;
+  }
+
+  if (target.id === req.authUser!.id) {
+    res.status(400).json({ error: 'You cannot delete the account you are currently signed into.' });
+    return;
+  }
+
+  if (target.is_admin === 1) {
+    const adminCount = db
+      .prepare('SELECT COUNT(*) as total FROM users WHERE is_admin = 1')
+      .get() as { total: number };
+    if (Number(adminCount.total) <= 1) {
+      res.status(400).json({ error: 'Cannot delete the only admin account.' });
+      return;
+    }
+  }
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    // Release any gifts this user had claimed so they become available again
+    db.prepare(
+      `UPDATE wishlist_items
+       SET claimed_by_user_id = NULL, claimed_by_name = '', claim_note = '',
+           claim_token_hash = '', claimed_at = NULL, purchased = 0, wrapped = 0
+       WHERE claimed_by_user_id = ?`
+    ).run(target.id);
+
+    db.prepare('DELETE FROM users WHERE id = ?').run(target.id);
+    db.exec('COMMIT');
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore
+    }
+    throw err;
+  }
+
+  res.json({ ok: true });
+});
+
 // --- USERS & WISHLIST ROUTES ---
 
 app.get('/api/users', (req: AuthedRequest, res: Response) => {
   const currentUserId = req.authUser?.id ?? null;
+  const viewerIsAdmin = req.authUser?.isAdmin ?? false;
 
   const rows = db
     .prepare(
@@ -324,24 +722,24 @@ app.get('/api/users', (req: AuthedRequest, res: Response) => {
         u.bio,
         u.spoiler_shield,
         u.wishlist_private,
-        u.is_demo,
+        u.is_admin,
         u.created_at,
         COUNT(i.id) as item_count,
         SUM(CASE WHEN i.claimed_at IS NOT NULL THEN 1 ELSE 0 END) as claimed_count
        FROM users u
        LEFT JOIN wishlist_items i ON i.user_id = u.id
-       WHERE u.wishlist_private = 0 OR u.id = ?
+       WHERE u.wishlist_private = 0 OR u.id = ? OR ? = 1
        GROUP BY u.id
-       ORDER BY u.is_demo ASC, u.created_at DESC`
+       ORDER BY u.created_at ASC`
     )
-    .all(currentUserId ?? '') as Array<{
+    .all(currentUserId ?? '', viewerIsAdmin ? 1 : 0) as Array<{
     id: string;
     username: string;
     display_name: string;
     bio: string;
     spoiler_shield: number;
     wishlist_private: number;
-    is_demo: number;
+    is_admin: number;
     created_at: string;
     item_count: number;
     claimed_count: number | null;
@@ -359,7 +757,7 @@ app.get('/api/users', (req: AuthedRequest, res: Response) => {
       bio: row.bio,
       spoilerShield: row.spoiler_shield === 1,
       wishlistPrivate: row.wishlist_private === 1,
-      isDemo: row.is_demo === 1,
+      isAdmin: row.is_admin === 1,
       itemCount,
       availableCount: Math.max(0, itemCount - claimedCount),
       claimedCount,
@@ -379,7 +777,7 @@ app.get('/api/users/:username/wishlist', (req: AuthedRequest, res: Response) => 
 
   const ownerRow = db
     .prepare(
-      `SELECT id, username, display_name, bio, spoiler_shield, wishlist_private, is_demo, created_at
+      `SELECT id, username, display_name, bio, spoiler_shield, wishlist_private, is_admin, created_at
        FROM users WHERE username = ?`
     )
     .get(username) as
@@ -390,7 +788,7 @@ app.get('/api/users/:username/wishlist', (req: AuthedRequest, res: Response) => 
         bio: string;
         spoiler_shield: number;
         wishlist_private: number;
-        is_demo: number;
+        is_admin: number;
         created_at: string;
       }
     | undefined;
@@ -401,7 +799,8 @@ app.get('/api/users/:username/wishlist', (req: AuthedRequest, res: Response) => 
   }
 
   const isOwner = req.authUser?.id === ownerRow.id;
-  if (ownerRow.wishlist_private === 1 && !isOwner) {
+  const viewerIsAdmin = req.authUser?.isAdmin ?? false;
+  if (ownerRow.wishlist_private === 1 && !isOwner && !viewerIsAdmin) {
     res.status(403).json({ error: 'This wishlist is currently set to private.' });
     return;
   }
@@ -471,7 +870,7 @@ app.get('/api/users/:username/wishlist', (req: AuthedRequest, res: Response) => 
         title: row.title,
         description: row.description,
         priceCents: row.price_cents,
-        currency: row.currency,
+        currency: 'GBP',
         storeName: row.store_name,
         storeUrl: row.store_url,
         imageUrl: row.image_url,
@@ -497,7 +896,7 @@ app.get('/api/users/:username/wishlist', (req: AuthedRequest, res: Response) => 
       title: row.title,
       description: row.description,
       priceCents: row.price_cents,
-      currency: row.currency,
+      currency: 'GBP',
       storeName: row.store_name,
       storeUrl: row.store_url,
       imageUrl: row.image_url,
@@ -525,7 +924,7 @@ app.get('/api/users/:username/wishlist', (req: AuthedRequest, res: Response) => 
       bio: ownerRow.bio,
       spoilerShield: ownerRow.spoiler_shield === 1,
       wishlistPrivate: ownerRow.wishlist_private === 1,
-      isDemo: ownerRow.is_demo === 1,
+      isAdmin: ownerRow.is_admin === 1,
       itemCount: items.length,
       availableCount: Math.max(0, items.length - exposedClaimedCount),
       claimedCount: exposedClaimedCount,
@@ -685,7 +1084,7 @@ app.post('/api/items', requireAuth, (req: AuthedRequest, res: Response) => {
       id, user_id, category_id, title, description, price_cents, currency,
       store_name, store_url, image_url, priority,
       created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, ?, ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, 'GBP', ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     user.id,
@@ -707,11 +1106,17 @@ app.post('/api/items', requireAuth, (req: AuthedRequest, res: Response) => {
 app.patch('/api/items/:id', requireAuth, (req: AuthedRequest, res: Response) => {
   const user = req.authUser!;
   const existing = db
-    .prepare('SELECT * FROM wishlist_items WHERE id = ? AND user_id = ?')
-    .get(req.params.id, user.id) as Record<string, unknown> | undefined;
+    .prepare('SELECT * FROM wishlist_items WHERE id = ?')
+    .get(req.params.id) as Record<string, unknown> | undefined;
 
   if (!existing) {
     res.status(404).json({ error: 'Item not found.' });
+    return;
+  }
+
+  const itemOwnerId = String(existing.user_id);
+  if (itemOwnerId !== user.id && !user.isAdmin) {
+    res.status(403).json({ error: 'You do not have permission to edit this gift.' });
     return;
   }
 
@@ -729,7 +1134,7 @@ app.patch('/api/items/:id', requireAuth, (req: AuthedRequest, res: Response) => 
     } else if (typeof req.body.categoryId === 'string') {
       const ownedCat = db
         .prepare('SELECT id FROM categories WHERE id = ? AND user_id = ?')
-        .get(req.body.categoryId.trim(), user.id) as { id: string } | undefined;
+        .get(req.body.categoryId.trim(), itemOwnerId) as { id: string } | undefined;
       categoryId = ownedCat ? ownedCat.id : null;
     }
   }
@@ -775,9 +1180,9 @@ app.patch('/api/items/:id', requireAuth, (req: AuthedRequest, res: Response) => 
 
   db.prepare(
     `UPDATE wishlist_items
-     SET category_id = ?, title = ?, description = ?, price_cents = ?,
+     SET category_id = ?, title = ?, description = ?, price_cents = ?, currency = 'GBP',
          store_name = ?, store_url = ?, image_url = ?, priority = ?, updated_at = ?
-     WHERE id = ? AND user_id = ?`
+     WHERE id = ?`
   ).run(
     categoryId,
     title,
@@ -788,8 +1193,7 @@ app.patch('/api/items/:id', requireAuth, (req: AuthedRequest, res: Response) => 
     imageUrl,
     priority,
     now,
-    req.params.id,
-    user.id
+    req.params.id
   );
 
   res.json({ ok: true });
@@ -797,14 +1201,21 @@ app.patch('/api/items/:id', requireAuth, (req: AuthedRequest, res: Response) => 
 
 app.delete('/api/items/:id', requireAuth, (req: AuthedRequest, res: Response) => {
   const user = req.authUser!;
-  const result = db
-    .prepare('DELETE FROM wishlist_items WHERE id = ? AND user_id = ?')
-    .run(req.params.id, user.id);
+  const existing = db
+    .prepare('SELECT id, user_id FROM wishlist_items WHERE id = ?')
+    .get(req.params.id) as { id: string; user_id: string } | undefined;
 
-  if (result.changes === 0) {
+  if (!existing) {
     res.status(404).json({ error: 'Item not found.' });
     return;
   }
+
+  if (existing.user_id !== user.id && !user.isAdmin) {
+    res.status(403).json({ error: 'You do not have permission to delete this gift.' });
+    return;
+  }
+
+  db.prepare('DELETE FROM wishlist_items WHERE id = ?').run(existing.id);
   res.json({ ok: true });
 });
 
@@ -827,7 +1238,7 @@ app.post('/api/items/:id/claim', (req: AuthedRequest, res: Response) => {
     return;
   }
 
-  if (item.wishlist_private === 1) {
+  if (item.wishlist_private === 1 && !req.authUser?.isAdmin) {
     res.status(403).json({ error: 'This wishlist is currently private.' });
     return;
   }
@@ -857,7 +1268,6 @@ app.post('/api/items/:id/claim', (req: AuthedRequest, res: Response) => {
   }
 
   const now = new Date().toISOString();
-  // Atomic conditional update prevents duplicate claims under concurrent requests
   const result = db
     .prepare(
       `UPDATE wishlist_items
@@ -902,6 +1312,7 @@ app.delete('/api/items/:id/claim', (req: AuthedRequest, res: Response) => {
 
   const isClaimerUser = Boolean(req.authUser && item.claimed_by_user_id === req.authUser.id);
   const isOwnerUser = Boolean(req.authUser && item.user_id === req.authUser.id);
+  const isAdminUser = Boolean(req.authUser?.isAdmin);
   const rawGuestToken =
     typeof req.headers['x-claim-token'] === 'string' ? req.headers['x-claim-token'].trim() : '';
   const isGuestClaimer = Boolean(
@@ -910,7 +1321,7 @@ app.delete('/api/items/:id/claim', (req: AuthedRequest, res: Response) => {
       hashToken(rawGuestToken) === item.claim_token_hash
   );
 
-  if (!isClaimerUser && !isOwnerUser && !isGuestClaimer) {
+  if (!isClaimerUser && !isOwnerUser && !isAdminUser && !isGuestClaimer) {
     res.status(403).json({ error: 'Only the person who claimed this gift can unclaim it.' });
     return;
   }
@@ -966,7 +1377,7 @@ app.get('/api/claims', requireAuth, (req: AuthedRequest, res: Response) => {
     title: row.title,
     description: row.description,
     priceCents: row.price_cents,
-    currency: row.currency,
+    currency: 'GBP',
     storeName: row.store_name,
     storeUrl: row.store_url,
     imageUrl: row.image_url,
