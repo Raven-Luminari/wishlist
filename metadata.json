@@ -1,0 +1,6 @@
+{
+  "name": "Wishlist",
+  "description": "A shared Christmas gift wishlist for friends and family with duplicate-free claiming, custom categories, priority ratings, and PIN-protected personal accounts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

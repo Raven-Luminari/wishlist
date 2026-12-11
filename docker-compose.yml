@@ -1,0 +1,14 @@
+services:
+  wishlist:
+    image: ghcr.io/raven-luminari/wishlist:latest
+    container_name: wishlist
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - TZ=UTC
+    volumes:
+      - ./data:/app/data

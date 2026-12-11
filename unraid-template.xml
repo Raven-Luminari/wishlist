@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Wishlist</Name>
+  <Repository>ghcr.io/raven-luminari/wishlist:latest</Repository>
+  <Registry>https://ghcr.io/raven-luminari/wishlist</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Project>https://github.com/raven-luminari/wishlist</Project>
+  <Overview>Wishlist is a self-hosted Christmas gift wishlist for friends and family with duplicate-free claiming, custom categories, priority ratings, and PIN-protected personal accounts.</Overview>
+  <Category>Productivity: HomeAutomation:</Category>
+  <WebUI>http://[IP]:[PORT:3000]</WebUI>
+  <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="HTTP port for Wishlist web interface" Type="Port" Display="always" Required="true" Mask="false">3000</Config>
+  <Config Name="AppData Storage" Target="/app/data" Default="/mnt/user/appdata/wishlist" Mode="rw" Description="Persistent SQLite database storage" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/wishlist</Config>
+  <Config Name="Data Directory" Target="DATA_DIR" Default="/app/data" Mode="" Description="Internal container path for SQLite database" Type="Variable" Display="advanced" Required="true" Mask="false">/app/data</Config>
+</Container>
