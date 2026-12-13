@@ -7,7 +7,7 @@
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
   <Project>https://github.com/raven-luminari/wishlist</Project>
-  <Overview>Wishlist is a self-hosted Christmas gift wishlist for friends and family with duplicate-free claiming, custom categories, priority ratings, and PIN-protected personal accounts.</Overview>
+  <Overview>Wishlist is a private, locally hosted gift wishlist for friends and family — ideal for birthdays, holidays, and special occasions, with duplicate-free claiming, custom categories, priority ratings, and PIN-protected personal accounts.</Overview>
   <Category>Productivity: HomeAutomation:</Category>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
   <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="HTTP port for Wishlist web interface" Type="Port" Display="always" Required="true" Mask="false">3000</Config>

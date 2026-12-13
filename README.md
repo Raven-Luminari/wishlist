@@ -1,6 +1,6 @@
 # Wishlist
 
-A self-hosted Christmas gift wishlist for friends and family. Everyone can maintain their own PIN-protected wishlist in one place, organize items into custom categories with prices, store links, and priority ratings, and claim gifts so nobody buys duplicates.
+A private, locally hosted gift wishlist for friends and family — built for birthdays, holidays, and special occasions. Everything stays on your own local server with PIN-protected personal accounts, custom categories, GBP (£) prices, store links, priority ratings, and duplicate-free claiming.
 
 ## Deploying to unRAID via GitHub Container Registry
 

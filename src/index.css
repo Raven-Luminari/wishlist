@@ -8,9 +8,11 @@
 
 @layer base {
   html {
+    color-scheme: dark;
     font-family: var(--font-sans);
-    background-color: #f8f9fa;
-    color: #111827;
+    background-color: #0e1113;
+    color: #f3f5f7;
+    letter-spacing: 0.005em;
   }
 
   h1,
@@ -27,7 +29,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #14533c;
+    outline: 2px solid #d99b43;
     outline-offset: 2px;
   }
 }

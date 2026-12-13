@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Eye,
   EyeOff,
+  HardDrive,
   Plus,
   Search,
   Settings,
@@ -31,7 +32,7 @@ type ActiveTab = 'wishlists' | 'mylist' | 'shopping' | 'people' | 'admin';
 type AvailabilityFilter = 'all' | 'available' | 'claimed';
 type SortMode = 'priority' | 'price_asc' | 'price_desc' | 'newest';
 
-const HERO_IMAGE_URL = '/src/assets/images/hero_winter_gifting_1797001339235.jpg';
+const HERO_IMAGE_URL = '/src/assets/images/hero_home_gifting_1797162044143.jpg';
 
 export default function App() {
   const [setupChecking, setSetupChecking] = useState(true);
@@ -327,7 +328,7 @@ export default function App() {
 
   if (setupChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] text-sm text-[#64748B]">
+      <div className="min-h-screen flex items-center justify-center bg-[#0E1113] text-sm text-[#8896A4]">
         Loading Wishlist...
       </div>
     );
@@ -349,15 +350,15 @@ export default function App() {
     (wishlist.isOwner || (Boolean(currentUser?.isAdmin) && Boolean(editingItem)));
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#111827]">
+    <div className="min-h-screen flex flex-col bg-[#0E1113] text-[#F3F5F7]">
       {/* Strict 3-Zone Top Navigation Bar */}
-      <header className="bg-white border-b border-[#E4E7EC]">
+      <header className="bg-[#14191D] border-b border-[#242D35]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('wishlists')}
-            className="text-xl font-semibold tracking-tight text-[#111827] whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-xl font-semibold tracking-tight text-[#F3F5F7] whitespace-nowrap shrink-0 cursor-pointer"
             style={{ fontFamily: 'var(--font-display)' }}
           >
             Wishlist
@@ -366,15 +367,15 @@ export default function App() {
           {/* Zone 2: 4–5 Clean Single-Line Nav Links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#525C6A]"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#A3B0BC]"
           >
             <button
               type="button"
               onClick={() => setActiveTab('wishlists')}
               className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                 activeTab === 'wishlists'
-                  ? 'text-[#111827] border-[#14533C]'
-                  : 'border-transparent hover:text-[#111827]'
+                  ? 'text-[#F3F5F7] border-[#D99B43]'
+                  : 'border-transparent hover:text-[#F3F5F7]'
               }`}
             >
               Wishlists
@@ -384,8 +385,8 @@ export default function App() {
               onClick={handleOpenMyList}
               className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                 activeTab === 'mylist'
-                  ? 'text-[#111827] border-[#14533C]'
-                  : 'border-transparent hover:text-[#111827]'
+                  ? 'text-[#F3F5F7] border-[#D99B43]'
+                  : 'border-transparent hover:text-[#F3F5F7]'
               }`}
             >
               My List
@@ -395,8 +396,8 @@ export default function App() {
               onClick={() => setActiveTab('shopping')}
               className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                 activeTab === 'shopping'
-                  ? 'text-[#111827] border-[#14533C]'
-                  : 'border-transparent hover:text-[#111827]'
+                  ? 'text-[#F3F5F7] border-[#D99B43]'
+                  : 'border-transparent hover:text-[#F3F5F7]'
               }`}
             >
               Shopping List
@@ -406,8 +407,8 @@ export default function App() {
               onClick={() => setActiveTab('people')}
               className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                 activeTab === 'people'
-                  ? 'text-[#111827] border-[#14533C]'
-                  : 'border-transparent hover:text-[#111827]'
+                  ? 'text-[#F3F5F7] border-[#D99B43]'
+                  : 'border-transparent hover:text-[#F3F5F7]'
               }`}
             >
               People
@@ -418,8 +419,8 @@ export default function App() {
                 onClick={() => setActiveTab('admin')}
                 className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                   activeTab === 'admin'
-                    ? 'text-[#111827] border-[#14533C]'
-                    : 'border-transparent hover:text-[#111827]'
+                    ? 'text-[#F3F5F7] border-[#D99B43]'
+                    : 'border-transparent hover:text-[#F3F5F7]'
                 }`}
               >
                 Admin
@@ -433,16 +434,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#111827] bg-[#F4F6F8] hover:bg-[#E8ECEF] border border-[#E4E7EC] rounded-lg transition-colors whitespace-nowrap shrink-0 max-w-[180px]"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#F3F5F7] bg-[#1C2329] hover:bg-[#252E36] border border-[#2D3842] rounded-lg transition-colors whitespace-nowrap shrink-0 max-w-[180px]"
               >
-                <UserIcon className="w-3.5 h-3.5 text-[#14533C] shrink-0" aria-hidden="true" />
+                <UserIcon className="w-3.5 h-3.5 text-[#E5AE5D] shrink-0" aria-hidden="true" />
                 <span className="truncate">{currentUser.displayName}</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setAuthModalMode('login')}
-                className="px-4 py-2 text-xs font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="px-4 py-2 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 Sign In
               </button>
@@ -453,33 +454,33 @@ export default function App() {
         {/* Mobile Nav Strip */}
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden px-5 pb-3 flex items-center gap-5 overflow-x-auto text-xs font-medium text-[#525C6A] border-t border-[#F1F5F9] pt-2.5"
+          className="md:hidden px-5 pb-3 flex items-center gap-5 overflow-x-auto text-xs font-medium text-[#A3B0BC] border-t border-[#1E252B] pt-2.5"
         >
           <button
             type="button"
             onClick={() => setActiveTab('wishlists')}
-            className={`whitespace-nowrap shrink-0 ${activeTab === 'wishlists' ? 'text-[#14533C] font-semibold' : ''}`}
+            className={`whitespace-nowrap shrink-0 ${activeTab === 'wishlists' ? 'text-[#E5AE5D] font-semibold' : ''}`}
           >
             Wishlists
           </button>
           <button
             type="button"
             onClick={handleOpenMyList}
-            className={`whitespace-nowrap shrink-0 ${activeTab === 'mylist' ? 'text-[#14533C] font-semibold' : ''}`}
+            className={`whitespace-nowrap shrink-0 ${activeTab === 'mylist' ? 'text-[#E5AE5D] font-semibold' : ''}`}
           >
             My List
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('shopping')}
-            className={`whitespace-nowrap shrink-0 ${activeTab === 'shopping' ? 'text-[#14533C] font-semibold' : ''}`}
+            className={`whitespace-nowrap shrink-0 ${activeTab === 'shopping' ? 'text-[#E5AE5D] font-semibold' : ''}`}
           >
             Shopping List
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('people')}
-            className={`whitespace-nowrap shrink-0 ${activeTab === 'people' ? 'text-[#14533C] font-semibold' : ''}`}
+            className={`whitespace-nowrap shrink-0 ${activeTab === 'people' ? 'text-[#E5AE5D] font-semibold' : ''}`}
           >
             People
           </button>
@@ -487,7 +488,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('admin')}
-              className={`whitespace-nowrap shrink-0 ${activeTab === 'admin' ? 'text-[#14533C] font-semibold' : ''}`}
+              className={`whitespace-nowrap shrink-0 ${activeTab === 'admin' ? 'text-[#E5AE5D] font-semibold' : ''}`}
             >
               Admin
             </button>
@@ -499,7 +500,7 @@ export default function App() {
         {bannerError && (
           <div
             role="alert"
-            className="px-4 py-3 text-sm font-medium text-[#9F1D35] bg-[#FEF2F2] border border-[#FECDD3] rounded-xl flex items-center justify-between gap-4"
+            className="px-4 py-3 text-sm font-medium text-[#FCA5A5] bg-[#2B1418] border border-[#5C232C] rounded-xl flex items-center justify-between gap-4"
           >
             <span>{bannerError}</span>
             <button
@@ -512,24 +513,25 @@ export default function App() {
           </div>
         )}
 
-        {/* Editorial Split Hero (Shown on Wishlists home) */}
+        {/* Warm Personal Intro Split (Shown on Wishlists home) */}
         {activeTab === 'wishlists' && (
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch pb-4 border-b border-[#E4E7EC]">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch pb-8 border-b border-[#242D35]">
             <div className="lg:col-span-5 flex flex-col justify-center space-y-5 py-2">
-              <p className="text-xs font-medium text-[#14533C] tracking-wide">
-                Christmas Gift Registry · Friends &amp; Family
+              <p className="text-xs font-medium text-[#E5AE5D] tracking-wide">
+                Private to Friends &amp; Family · Local Home Server
               </p>
               <h1
-                className="text-4xl sm:text-[2.75rem] font-semibold leading-[1.12] tracking-tight text-[#111827]"
+                className="text-4xl sm:text-[2.75rem] font-semibold leading-[1.12] tracking-tight text-[#F3F5F7]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Thoughtful gifting, without a single duplicate.
+                Gift ideas for the people we care about.
               </h1>
-              <p className="text-[15px] leading-relaxed text-[#525C6A] max-w-md">
-                Browse everyone&apos;s holiday wishlists in one shared place, claim gifts privately
-                so no two people buy the same thing, and create your own PIN-protected list in
-                seconds.
+              <p className="text-[15px] leading-relaxed text-[#A3B0BC] max-w-md">
+                Our shared home spot for birthdays, anniversaries, holidays, and thoughtful
+                surprises. Pick someone&apos;s list, claim an item so nobody buys a duplicate, or
+                keep your own PIN-protected list updated whenever an idea comes to mind.
               </p>
+
               <div className="pt-1 flex flex-wrap items-center gap-4">
                 {currentUser ? (
                   <button
@@ -539,7 +541,7 @@ export default function App() {
                       setEditingItem(null);
                       setItemModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     Add Gift to My List
@@ -548,39 +550,47 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setAuthModalMode('register')}
-                    className="px-5 py-2.5 text-sm font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg transition-colors whitespace-nowrap"
+                    className="px-5 py-2.5 text-sm font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap"
                   >
-                    Create Your Wishlist
+                    Add Your Own List
                   </button>
                 )}
 
                 <button
                   type="button"
                   onClick={() => setActiveTab('people')}
-                  className="text-sm font-medium text-[#374151] hover:text-[#14533C] underline underline-offset-4 decoration-[#CBD5E1] hover:decoration-[#14533C] whitespace-nowrap"
+                  className="text-sm font-medium text-[#C3CDD6] hover:text-[#E5AE5D] underline underline-offset-4 decoration-[#3B4754] hover:decoration-[#E5AE5D] whitespace-nowrap"
                 >
-                  View all {users.length} {users.length === 1 ? 'wishlist' : 'wishlists'}
+                  Everyone&apos;s lists ({users.length})
                 </button>
+              </div>
+
+              <div className="pt-3 border-t border-[#1E252B] flex items-start gap-2.5 text-xs text-[#8896A4] leading-relaxed">
+                <HardDrive className="w-4 h-4 text-[#E5AE5D] shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  Saved privately on our local server — not hosted on the public internet or shared
+                  with any third-party service.
+                </span>
               </div>
             </div>
 
             <div className="lg:col-span-7">
-              <div className="aspect-[16/9] lg:aspect-auto lg:h-full min-h-[260px] max-h-[380px] w-full rounded-2xl overflow-hidden bg-[#EAECEF] border border-[#E4E7EC]">
+              <div className="aspect-[16/9] lg:aspect-auto lg:h-full min-h-[260px] max-h-[390px] w-full rounded-2xl overflow-hidden bg-[#161B1F] border border-[#273038]">
                 {!heroImgFailed ? (
                   <img
                     src={HERO_IMAGE_URL}
-                    alt="Minimalist linen and charcoal wrapped Christmas gifts tied with spruce sprigs on a limestone table"
+                    alt="Thoughtfully wrapped gift boxes in matte charcoal and oatmeal linen beside a warm candle on a dark oak table"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgFailed(true)}
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center p-8 bg-gradient-to-br from-[#EEF2F0] to-[#E3E8E5]">
+                  <div className="w-full h-full flex items-center justify-center p-8 bg-gradient-to-br from-[#1C2329] to-[#12161A]">
                     <p
-                      className="text-2xl text-[#14533C]"
+                      className="text-2xl text-[#E5AE5D]"
                       style={{ fontFamily: 'var(--font-display)' }}
                     >
-                      Winter Gift Collection
+                      Friends &amp; Family Wishlists
                     </p>
                   </div>
                 )}
@@ -596,8 +606,8 @@ export default function App() {
             {activeTab === 'wishlists' && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-xs font-medium text-[#64748B]">Select a wishlist</span>
-                  {loadingUsers && <span className="text-xs text-[#94A3B8]">Updating...</span>}
+                  <span className="text-xs font-medium text-[#8896A4]">Choose someone&apos;s list</span>
+                  {loadingUsers && <span className="text-xs text-[#647382]">Updating...</span>}
                 </div>
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
                   {users.map((person) => {
@@ -609,14 +619,14 @@ export default function App() {
                         onClick={() => handleSelectPerson(person.username, 'wishlists')}
                         className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                           active
-                            ? 'bg-[#111827] text-white border-[#111827]'
-                            : 'bg-white text-[#374151] border-[#E4E7EC] hover:border-[#CBD5E1] hover:text-[#111827]'
+                            ? 'bg-[#D99B43] text-[#0E1113] border-[#D99B43] font-semibold'
+                            : 'bg-[#161B1F] text-[#C3CDD6] border-[#273038] hover:border-[#3A4754] hover:text-[#F3F5F7]'
                         }`}
                       >
                         {person.displayName}
                         <span
                           className={`ml-2 font-mono text-xs tabular-nums ${
-                            active ? 'text-white/75' : 'text-[#64748B]'
+                            active ? 'text-[#0E1113]/75' : 'text-[#8896A4]'
                           }`}
                         >
                           {person.itemCount}
@@ -631,11 +641,11 @@ export default function App() {
             {/* Selected Wishlist Header */}
             {wishlist ? (
               <>
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#E4E7EC]">
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#242D35]">
                   <div className="space-y-2 max-w-2xl">
-                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#525C6A]">
+                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#8896A4]">
                       <span className="font-mono">@{wishlist.owner.username}</span>
-                      <span aria-hidden="true" className="text-[#CBD5E1]">
+                      <span aria-hidden="true" className="text-[#414F5C]">
                         ·
                       </span>
                       <span className="font-mono tabular-nums">
@@ -644,13 +654,13 @@ export default function App() {
                       </span>
                       {!wishlist.spoilerShieldActive && (
                         <>
-                          <span aria-hidden="true" className="text-[#CBD5E1]">
+                          <span aria-hidden="true" className="text-[#414F5C]">
                             ·
                           </span>
-                          <span className="font-mono tabular-nums text-[#14533C] font-medium">
+                          <span className="font-mono tabular-nums text-[#6EE7B7] font-medium">
                             {wishlist.owner.availableCount} available
                           </span>
-                          <span aria-hidden="true" className="text-[#CBD5E1]">
+                          <span aria-hidden="true" className="text-[#414F5C]">
                             ·
                           </span>
                           <span className="font-mono tabular-nums">
@@ -660,25 +670,25 @@ export default function App() {
                       )}
                       {wishlist.owner.wishlistPrivate && (
                         <>
-                          <span aria-hidden="true" className="text-[#CBD5E1]">
+                          <span aria-hidden="true" className="text-[#414F5C]">
                             ·
                           </span>
-                          <span className="font-medium text-[#9F1D35]">Private draft</span>
+                          <span className="font-medium text-[#F28B82]">Private draft</span>
                         </>
                       )}
                     </div>
 
                     <h2
-                      className="text-3xl font-semibold text-[#111827]"
+                      className="text-3xl font-semibold text-[#F3F5F7]"
                       style={{ fontFamily: 'var(--font-display)' }}
                     >
                       {wishlist.isOwner
-                        ? 'Your Christmas Wishlist'
+                        ? 'Your Wishlist'
                         : `${wishlist.owner.displayName}'s Wishlist`}
                     </h2>
 
                     {wishlist.owner.bio && (
-                      <p className="text-sm text-[#525C6A] leading-relaxed">{wishlist.owner.bio}</p>
+                      <p className="text-sm text-[#A3B0BC] leading-relaxed">{wishlist.owner.bio}</p>
                     )}
                   </div>
 
@@ -687,17 +697,17 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setRevealOwnClaims((prev) => !prev)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#374151] bg-white border border-[#D8DEE6] hover:bg-[#F8FAFC] rounded-lg transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#E2E8EE] bg-[#161B1F] border border-[#2D3842] hover:bg-[#1E252B] rounded-lg transition-colors whitespace-nowrap"
                         title="Toggle visibility of claimed items on your own list"
                       >
                         {wishlist.spoilerShieldActive ? (
                           <>
-                            <EyeOff className="w-3.5 h-3.5 text-[#14533C]" aria-hidden="true" />
+                            <EyeOff className="w-3.5 h-3.5 text-[#6EE7B7]" aria-hidden="true" />
                             Spoilers Hidden
                           </>
                         ) : (
                           <>
-                            <Eye className="w-3.5 h-3.5 text-[#9F1D35]" aria-hidden="true" />
+                            <Eye className="w-3.5 h-3.5 text-[#F28B82]" aria-hidden="true" />
                             Showing Claims
                           </>
                         )}
@@ -706,7 +716,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setSettingsOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#374151] bg-white border border-[#D8DEE6] hover:bg-[#F8FAFC] rounded-lg transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#E2E8EE] bg-[#161B1F] border border-[#2D3842] hover:bg-[#1E252B] rounded-lg transition-colors whitespace-nowrap"
                       >
                         <Settings className="w-3.5 h-3.5" aria-hidden="true" />
                         Settings
@@ -718,7 +728,7 @@ export default function App() {
                           setEditingItem(null);
                           setItemModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         Add Gift
@@ -730,14 +740,14 @@ export default function App() {
                 {/* Filter, Search & Sort Toolbar */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   {/* Category Tabs */}
-                  <div className="flex items-center gap-1.5 p-1 bg-[#EEF1F4] rounded-lg overflow-x-auto max-w-full">
+                  <div className="flex items-center gap-1.5 p-1 bg-[#14191D] border border-[#242D35] rounded-lg overflow-x-auto max-w-full">
                     <button
                       type="button"
                       onClick={() => setSelectedCategory('all')}
                       className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         selectedCategory === 'all'
-                          ? 'bg-white text-[#111827] shadow-xs'
-                          : 'text-[#525C6A] hover:text-[#111827]'
+                          ? 'bg-[#222B33] text-[#F3F5F7]'
+                          : 'text-[#8896A4] hover:text-[#F3F5F7]'
                       }`}
                     >
                       All Categories
@@ -749,8 +759,8 @@ export default function App() {
                         onClick={() => setSelectedCategory(cat.id)}
                         className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                           selectedCategory === cat.id
-                            ? 'bg-white text-[#111827] shadow-xs'
-                            : 'text-[#525C6A] hover:text-[#111827]'
+                            ? 'bg-[#222B33] text-[#F3F5F7]'
+                            : 'text-[#8896A4] hover:text-[#F3F5F7]'
                         }`}
                       >
                         {cat.name}
@@ -762,8 +772,8 @@ export default function App() {
                         onClick={() => setSelectedCategory('uncategorized')}
                         className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                           selectedCategory === 'uncategorized'
-                            ? 'bg-white text-[#111827] shadow-xs'
-                            : 'text-[#525C6A] hover:text-[#111827]'
+                            ? 'bg-[#222B33] text-[#F3F5F7]'
+                            : 'text-[#8896A4] hover:text-[#F3F5F7]'
                         }`}
                       >
                         Uncategorized
@@ -775,7 +785,7 @@ export default function App() {
                   <div className="flex flex-wrap items-center gap-2.5">
                     <div className="relative flex-1 sm:flex-initial">
                       <Search
-                        className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 text-[#647382] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -784,12 +794,12 @@ export default function App() {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Filter gifts or stores..."
                         aria-label="Filter gifts or stores"
-                        className="w-full sm:w-48 pl-8 pr-3 py-2 text-xs bg-white border border-[#D8DEE6] rounded-lg text-[#111827] placeholder:text-[#94A3B8] focus:border-[#14533C]"
+                        className="w-full sm:w-48 pl-8 pr-3 py-2 text-xs bg-[#161B1F] border border-[#273038] rounded-lg text-[#F3F5F7] placeholder:text-[#647382] focus:border-[#D99B43]"
                       />
                     </div>
 
                     {!wishlist.spoilerShieldActive && (
-                      <div className="flex items-center gap-1 p-1 bg-[#EEF1F4] rounded-lg">
+                      <div className="flex items-center gap-1 p-1 bg-[#14191D] border border-[#242D35] rounded-lg">
                         {(
                           [
                             ['all', 'All'],
@@ -803,8 +813,8 @@ export default function App() {
                             onClick={() => setAvailabilityFilter(val)}
                             className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                               availabilityFilter === val
-                                ? 'bg-white text-[#111827] shadow-xs'
-                                : 'text-[#525C6A] hover:text-[#111827]'
+                                ? 'bg-[#222B33] text-[#F3F5F7]'
+                                : 'text-[#8896A4] hover:text-[#F3F5F7]'
                             }`}
                           >
                             {label}
@@ -815,14 +825,14 @@ export default function App() {
 
                     <div className="relative inline-flex items-center">
                       <SlidersHorizontal
-                        className="w-3.5 h-3.5 text-[#64748B] absolute left-3 pointer-events-none"
+                        className="w-3.5 h-3.5 text-[#8896A4] absolute left-3 pointer-events-none"
                         aria-hidden="true"
                       />
                       <select
                         aria-label="Sort gifts"
                         value={sortMode}
                         onChange={(e) => setSortMode(e.target.value as SortMode)}
-                        className="pl-8 pr-7 py-2 text-xs font-medium bg-white border border-[#D8DEE6] rounded-lg text-[#374151] focus:border-[#14533C]"
+                        className="pl-8 pr-7 py-2 text-xs font-medium bg-[#161B1F] border border-[#273038] rounded-lg text-[#E2E8EE] focus:border-[#D99B43]"
                       >
                         <option value="priority">Sort: Highest Priority</option>
                         <option value="price_asc">Sort: Price Low to High</option>
@@ -839,23 +849,23 @@ export default function App() {
                     {[1, 2, 3].map((n) => (
                       <div
                         key={n}
-                        className="h-96 bg-white border border-[#E4E7EC] rounded-xl animate-pulse"
+                        className="h-96 bg-[#161B1F] border border-[#273038] rounded-xl animate-pulse"
                       />
                     ))}
                   </div>
                 ) : filteredItems.length === 0 ? (
-                  <div className="py-16 px-6 text-center bg-white border border-[#E4E7EC] rounded-xl space-y-3">
+                  <div className="py-16 px-6 text-center bg-[#161B1F] border border-[#273038] rounded-xl space-y-3">
                     {wishlist.items.length === 0 ? (
                       <>
-                        <p className="text-base font-semibold text-[#111827]">
+                        <p className="text-base font-semibold text-[#F3F5F7]">
                           {wishlist.isOwner
-                            ? 'Your wishlist is ready for its first gift idea'
-                            : `${wishlist.owner.displayName} hasn't added any gifts yet`}
+                            ? 'Your wishlist is ready for its first idea'
+                            : `${wishlist.owner.displayName} hasn't added any gift ideas yet`}
                         </p>
-                        <p className="text-sm text-[#64748B] max-w-md mx-auto">
+                        <p className="text-sm text-[#8896A4] max-w-md mx-auto">
                           {wishlist.isOwner
-                            ? 'Add items with store links, approximate GBP prices, categories, and priority ratings so friends and family know exactly what you would love.'
-                            : 'Check back soon or browse another family member’s list.'}
+                            ? 'Add items with store links, approximate GBP prices, categories, and priority ratings so friends and family always know what you would enjoy.'
+                            : 'Check back soon or pick someone else from the list above.'}
                         </p>
                         {wishlist.isOwner && (
                           <div className="pt-2">
@@ -865,7 +875,7 @@ export default function App() {
                                 setEditingItem(null);
                                 setItemModalOpen(true);
                               }}
-                              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg transition-colors whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap"
                             >
                               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                               Add First Gift
@@ -875,7 +885,7 @@ export default function App() {
                       </>
                     ) : (
                       <>
-                        <p className="text-base font-semibold text-[#111827]">
+                        <p className="text-base font-semibold text-[#F3F5F7]">
                           No gifts match your current filters
                         </p>
                         <button
@@ -885,7 +895,7 @@ export default function App() {
                             setAvailabilityFilter('all');
                             setSearchQuery('');
                           }}
-                          className="text-xs font-medium text-[#14533C] hover:underline"
+                          className="text-xs font-medium text-[#E5AE5D] hover:underline"
                         >
                           Clear all filters
                         </button>
@@ -915,10 +925,10 @@ export default function App() {
                 )}
               </>
             ) : (
-              <div className="py-16 text-center text-sm text-[#64748B]">
+              <div className="py-16 text-center text-sm text-[#8896A4]">
                 {loadingWishlist || loadingUsers
                   ? 'Loading wishlists...'
-                  : 'Select a person above or create your own wishlist to get started.'}
+                  : 'Select a person above or add your own wishlist to get started.'}
               </div>
             )}
           </section>
@@ -956,11 +966,14 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Editorial Footer */}
-      <footer className="mt-auto border-t border-[#E4E7EC] bg-white">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
-          <p>Wishlist · Private Christmas Wishlists for Friends &amp; Family</p>
-          <p>Self-hosted SQLite persistence · PIN-protected accounts · GBP (£)</p>
+      {/* Quiet Personal Footer */}
+      <footer className="mt-auto border-t border-[#242D35] bg-[#14191D]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#8896A4]">
+          <p>Wishlist · Private to friends &amp; family</p>
+          <p className="inline-flex items-center gap-2">
+            <HardDrive className="w-3.5 h-3.5 text-[#E5AE5D] shrink-0" aria-hidden="true" />
+            <span>Saved on our local server · Never on the public internet · GBP (£)</span>
+          </p>
         </div>
       </footer>
 
@@ -1025,20 +1038,20 @@ export default function App() {
       {/* Confirm Delete Item Dialog */}
       {confirmDeleteItem && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-confirm-title"
         >
-          <div className="w-full max-w-sm bg-white border border-[#E4E7EC] rounded-2xl shadow-xl p-6 space-y-4">
+          <div className="w-full max-w-sm bg-[#161B1F] border border-[#273038] rounded-2xl shadow-2xl p-6 space-y-4">
             <h2
               id="delete-confirm-title"
-              className="text-lg font-semibold text-[#111827]"
+              className="text-lg font-semibold text-[#F3F5F7]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Remove gift idea?
             </h2>
-            <p className="text-sm text-[#525C6A] leading-relaxed">
+            <p className="text-sm text-[#A3B0BC] leading-relaxed">
               &ldquo;{confirmDeleteItem.title}&rdquo; will be removed from this wishlist. This
               cannot be undone.
             </p>
@@ -1046,7 +1059,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setConfirmDeleteItem(null)}
-                className="px-4 py-2 text-xs font-medium text-[#525C6A] hover:text-[#111827] rounded-lg hover:bg-[#F4F6F8] transition-colors whitespace-nowrap"
+                className="px-4 py-2 text-xs font-medium text-[#A3B0BC] hover:text-[#F3F5F7] rounded-lg hover:bg-[#1E252B] transition-colors whitespace-nowrap"
               >
                 Cancel
               </button>
@@ -1054,7 +1067,7 @@ export default function App() {
                 type="button"
                 disabled={actionBusyId === confirmDeleteItem.id}
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 text-xs font-medium text-white bg-[#9F1D35] hover:bg-[#82162A] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
               >
                 {actionBusyId === confirmDeleteItem.id ? 'Removing...' : 'Remove'}
               </button>

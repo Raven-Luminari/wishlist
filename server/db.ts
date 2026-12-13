@@ -9,7 +9,7 @@ export const DEFAULT_CATEGORIES = [
   'Books & Audio',
   'Apparel',
   'Experiences',
-  'Stocking Stuffers',
+  'Small Treats',
 ];
 
 function resolveDataDir(): string {

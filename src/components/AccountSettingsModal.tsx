@@ -118,35 +118,35 @@ export function AccountSettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
     >
-      <div className="w-full max-w-lg bg-white border border-[#E4E7EC] rounded-2xl shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#EEF1F4]">
+      <div className="w-full max-w-lg bg-[#161B1F] border border-[#273038] rounded-2xl shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[#242D35]">
           <div>
             <h2
               id="settings-modal-title"
-              className="text-xl font-semibold text-[#111827]"
+              className="text-xl font-semibold text-[#F3F5F7]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Account &amp; Wishlist Settings
             </h2>
-            <p className="text-xs text-[#64748B] font-mono mt-0.5">@{user.username}</p>
+            <p className="text-xs text-[#8896A4] font-mono mt-0.5">@{user.username}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 text-[#64748B] hover:text-[#111827] rounded-lg hover:bg-[#F4F6F8] transition-colors"
+            className="p-2 text-[#8896A4] hover:text-[#F3F5F7] rounded-lg hover:bg-[#1E252B] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="px-6 pt-5">
-          <div className="grid grid-cols-3 gap-1 p-1 bg-[#F1F3F5] rounded-lg">
+          <div className="grid grid-cols-3 gap-1 p-1 bg-[#0E1113] border border-[#242D35] rounded-lg">
             {(
               [
                 ['profile', 'Profile & Privacy'],
@@ -160,8 +160,8 @@ export function AccountSettingsModal({
                 onClick={() => setTab(key)}
                 className={`py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   tab === key
-                    ? 'bg-white text-[#111827] shadow-xs'
-                    : 'text-[#525C6A] hover:text-[#111827]'
+                    ? 'bg-[#222B33] text-[#F3F5F7]'
+                    : 'text-[#8896A4] hover:text-[#F3F5F7]'
                 }`}
               >
                 {label}
@@ -174,19 +174,19 @@ export function AccountSettingsModal({
           {tab === 'profile' && (
             <form onSubmit={handleSaveProfile} className="space-y-4">
               {profileErr && (
-                <div className="px-3.5 py-2.5 text-xs font-medium text-[#9F1D35] bg-[#FEF2F2] border border-[#FECDD3] rounded-lg">
+                <div className="px-3.5 py-2.5 text-xs font-medium text-[#FCA5A5] bg-[#2B1418] border border-[#5C232C] rounded-lg">
                   {profileErr}
                 </div>
               )}
               {profileMsg && (
-                <div className="px-3.5 py-2.5 text-xs font-medium text-[#14533C] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg flex items-center gap-1.5">
+                <div className="px-3.5 py-2.5 text-xs font-medium text-[#6EE7B7] bg-[#11261E] border border-[#1F4A3A] rounded-lg flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5" />
                   {profileMsg}
                 </div>
               )}
 
               <div>
-                <label htmlFor="settings-name" className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label htmlFor="settings-name" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
                   Display Name
                 </label>
                 <input
@@ -196,12 +196,12 @@ export function AccountSettingsModal({
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   maxLength={60}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D8DEE6] rounded-lg text-[#111827]"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7]"
                 />
               </div>
 
               <div>
-                <label htmlFor="settings-bio" className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label htmlFor="settings-bio" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
                   Sizing &amp; Gift Preferences
                 </label>
                 <textarea
@@ -209,26 +209,26 @@ export function AccountSettingsModal({
                   rows={3}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="Shirt size, shoe size, favorite colors, allergies, or shipping notes."
+                  placeholder="Clothing size, UK shoe size, birthday month, favourite colours, or allergies."
                   maxLength={260}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D8DEE6] rounded-lg text-[#111827] resize-none"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:text-[#647382] resize-none"
                 />
               </div>
 
-              <div className="space-y-3 pt-2 border-t border-[#F1F5F9]">
+              <div className="space-y-3 pt-2 border-t border-[#242D35]">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={spoilerShield}
                     onChange={(e) => setSpoilerShield(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#14533C] rounded"
+                    className="mt-0.5 h-4 w-4 accent-[#D99B43] rounded"
                   />
                   <span>
-                    <span className="block text-sm font-medium text-[#111827]">
+                    <span className="block text-sm font-medium text-[#F3F5F7]">
                       Spoiler Shield (recommended)
                     </span>
-                    <span className="block text-xs text-[#64748B] mt-0.5">
-                      Hides which gifts have been claimed when you view your own wishlist so Christmas stays a surprise.
+                    <span className="block text-xs text-[#8896A4] mt-0.5">
+                      Hides which gifts have been claimed when you look at your own list so surprises stay intact.
                     </span>
                   </span>
                 </label>
@@ -238,31 +238,31 @@ export function AccountSettingsModal({
                     type="checkbox"
                     checked={wishlistPrivate}
                     onChange={(e) => setWishlistPrivate(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#14533C] rounded"
+                    className="mt-0.5 h-4 w-4 accent-[#D99B43] rounded"
                   />
                   <span>
-                    <span className="block text-sm font-medium text-[#111827]">
+                    <span className="block text-sm font-medium text-[#F3F5F7]">
                       Private Draft Mode
                     </span>
-                    <span className="block text-xs text-[#64748B] mt-0.5">
+                    <span className="block text-xs text-[#8896A4] mt-0.5">
                       Hide your wishlist from friends and family while you are still organizing it.
                     </span>
                   </span>
                 </label>
               </div>
 
-              <div className="pt-3 flex items-center justify-between border-t border-[#F1F5F9]">
+              <div className="pt-3 flex items-center justify-between border-t border-[#242D35]">
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="px-3.5 py-2 text-xs font-medium text-[#9F1D35] hover:bg-[#FEF2F2] rounded-lg transition-colors whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-medium text-[#FCA5A5] hover:bg-[#2B1418] rounded-lg transition-colors whitespace-nowrap"
                 >
                   Sign Out
                 </button>
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="px-5 py-2.5 text-xs font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
+                  className="px-5 py-2.5 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
                 >
                   {savingProfile ? 'Saving...' : 'Save Settings'}
                 </button>
@@ -273,7 +273,7 @@ export function AccountSettingsModal({
           {tab === 'categories' && (
             <div className="space-y-4">
               {catErr && (
-                <div className="px-3.5 py-2.5 text-xs font-medium text-[#9F1D35] bg-[#FEF2F2] border border-[#FECDD3] rounded-lg">
+                <div className="px-3.5 py-2.5 text-xs font-medium text-[#FCA5A5] bg-[#2B1418] border border-[#5C232C] rounded-lg">
                   {catErr}
                 </div>
               )}
@@ -285,33 +285,33 @@ export function AccountSettingsModal({
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   placeholder="Add a category (e.g. Board Games)"
                   maxLength={40}
-                  className="flex-1 px-3.5 py-2.5 text-sm bg-white border border-[#D8DEE6] rounded-lg text-[#111827]"
+                  className="flex-1 px-3.5 py-2.5 text-sm bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:text-[#647382]"
                 />
                 <button
                   type="submit"
                   disabled={catBusy || !newCategoryName.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg whitespace-nowrap disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg whitespace-nowrap disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add
                 </button>
               </form>
 
-              <ul className="divide-y divide-[#EEF1F4] border-t border-[#EEF1F4]">
+              <ul className="divide-y divide-[#242D35] border-t border-[#242D35]">
                 {categories.length === 0 ? (
-                  <li className="py-6 text-center text-xs text-[#64748B]">
+                  <li className="py-6 text-center text-xs text-[#8896A4]">
                     No categories yet. Add one above to organize your wishlist.
                   </li>
                 ) : (
                   categories.map((cat) => (
                     <li key={cat.id} className="py-3 flex items-center justify-between gap-3">
-                      <span className="text-sm font-medium text-[#111827]">{cat.name}</span>
+                      <span className="text-sm font-medium text-[#F3F5F7]">{cat.name}</span>
                       <button
                         type="button"
                         disabled={catBusy}
                         onClick={() => handleDeleteCategory(cat)}
                         aria-label={`Delete category ${cat.name}`}
-                        className="p-2 text-[#64748B] hover:text-[#9F1D35] hover:bg-[#FEF2F2] rounded-lg transition-colors"
+                        className="p-2 text-[#8896A4] hover:text-[#FCA5A5] hover:bg-[#2B1418] rounded-lg transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -319,7 +319,7 @@ export function AccountSettingsModal({
                   ))
                 )}
               </ul>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#8896A4]">
                 Removing a category keeps your gift items intact and moves them to Uncategorized.
               </p>
             </div>
@@ -328,19 +328,19 @@ export function AccountSettingsModal({
           {tab === 'pin' && (
             <form onSubmit={handleChangePin} className="space-y-4">
               {pinErr && (
-                <div className="px-3.5 py-2.5 text-xs font-medium text-[#9F1D35] bg-[#FEF2F2] border border-[#FECDD3] rounded-lg">
+                <div className="px-3.5 py-2.5 text-xs font-medium text-[#FCA5A5] bg-[#2B1418] border border-[#5C232C] rounded-lg">
                   {pinErr}
                 </div>
               )}
               {pinMsg && (
-                <div className="px-3.5 py-2.5 text-xs font-medium text-[#14533C] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg flex items-center gap-1.5">
+                <div className="px-3.5 py-2.5 text-xs font-medium text-[#6EE7B7] bg-[#11261E] border border-[#1F4A3A] rounded-lg flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5" />
                   {pinMsg}
                 </div>
               )}
 
               <div>
-                <label htmlFor="pin-current" className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label htmlFor="pin-current" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
                   Current PIN
                 </label>
                 <input
@@ -352,12 +352,12 @@ export function AccountSettingsModal({
                   value={currentPin}
                   onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
                   placeholder="Enter current PIN"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#D8DEE6] rounded-lg"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:tracking-normal placeholder:font-sans placeholder:text-[#647382]"
                 />
               </div>
 
               <div>
-                <label htmlFor="pin-new" className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label htmlFor="pin-new" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
                   New PIN (4–8 digits)
                 </label>
                 <input
@@ -369,12 +369,12 @@ export function AccountSettingsModal({
                   value={newPin}
                   onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
                   placeholder="4 to 8 numbers"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#D8DEE6] rounded-lg"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:tracking-normal placeholder:font-sans placeholder:text-[#647382]"
                 />
               </div>
 
               <div>
-                <label htmlFor="pin-confirm" className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label htmlFor="pin-confirm" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
                   Confirm New PIN
                 </label>
                 <input
@@ -386,7 +386,7 @@ export function AccountSettingsModal({
                   value={confirmPin}
                   onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
                   placeholder="Re-enter new PIN"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#D8DEE6] rounded-lg"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:tracking-normal placeholder:font-sans placeholder:text-[#647382]"
                 />
               </div>
 
@@ -394,7 +394,7 @@ export function AccountSettingsModal({
                 <button
                   type="submit"
                   disabled={savingPin}
-                  className="px-5 py-2.5 text-xs font-medium text-white bg-[#14533C] hover:bg-[#0F422F] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
+                  className="px-5 py-2.5 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
                 >
                   {savingPin ? 'Updating...' : 'Update PIN'}
                 </button>

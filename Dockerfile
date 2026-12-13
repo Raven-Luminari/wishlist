@@ -17,7 +17,7 @@ ENV PORT=3000
 ENV DATA_DIR=/app/data
 
 LABEL org.opencontainers.image.title="Wishlist" \
-      org.opencontainers.image.description="Self-hosted Christmas wishlist and gift claiming registry for friends and family" \
+      org.opencontainers.image.description="Private, locally hosted gift wishlist for friends and family" \
       org.opencontainers.image.source="https://github.com/raven-luminari/wishlist"
 
 COPY package*.json ./
