@@ -204,6 +204,38 @@ export const api = {
     });
   },
 
+  async adminGetStorage(): Promise<{ dataDir: string; dbPath: string; sizeBytes: number }> {
+    return request('/api/admin/storage');
+  },
+
+  async adminDownloadBackup(): Promise<string> {
+    const headers: Record<string, string> = {};
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
+    }
+    const res = await fetch('/api/admin/backup', { headers });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(typeof data?.error === 'string' ? data.error : 'Could not download backup.');
+    }
+
+    const blob = await res.blob();
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const filename = `wishlist-backup-${dateStamp}.db`;
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+    return filename;
+  },
+
   async listUsers(): Promise<{ users: PublicUser[] }> {
     return request('/api/users');
   },

@@ -1,7 +1,24 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, KeyRound, Pencil, Shield, Trash2, UserPlus, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Download,
+  HardDrive,
+  KeyRound,
+  Pencil,
+  Shield,
+  Trash2,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import type { AdminUserSummary, AuthUser } from '../types';
 import { api } from '../lib/api';
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 interface AdminPanelViewProps {
   currentUser: AuthUser;
@@ -59,12 +76,26 @@ export function AdminPanelView({
   const [deletingAccount, setDeletingAccount] = useState<AdminUserSummary | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
+  // Local storage & backup
+  const [storageInfo, setStorageInfo] = useState<{
+    dataDir: string;
+    dbPath: string;
+    sizeBytes: number;
+  } | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false);
+
   const loadAccounts = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.adminListUsers();
-      setAccounts(res.users);
+      const [usersRes, storageRes] = await Promise.all([
+        api.adminListUsers(),
+        api.adminGetStorage().catch(() => null),
+      ]);
+      setAccounts(usersRes.users);
+      if (storageRes) {
+        setStorageInfo(storageRes);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load accounts.');
     } finally {
@@ -75,6 +106,19 @@ export function AdminPanelView({
   useEffect(() => {
     loadAccounts();
   }, [loadAccounts]);
+
+  const handleDownloadBackup = async () => {
+    setError('');
+    setBackupBusy(true);
+    try {
+      const filename = await api.adminDownloadBackup();
+      setNotice(`Downloaded ${filename}. Keep it safe if you ever rebuild or move your server.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not download database backup.');
+    } finally {
+      setBackupBusy(false);
+    }
+  };
 
   const openEditModal = (account: AdminUserSummary) => {
     setEditingAccount(account);
@@ -360,6 +404,47 @@ export function AdminPanelView({
           })}
         </div>
       )}
+
+      {/* Local Server Storage & Backup */}
+      <div className="bg-[#161B1F] border border-[#273038] rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#E5AE5D]">
+            <HardDrive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Local Server Storage &amp; Backup</span>
+          </div>
+          <p className="text-sm text-[#C3CDD6]">
+            All accounts, PIN hashes, wishlists, and claims are saved in one SQLite file inside your
+            container data directory. On unRAID, map{' '}
+            <span className="font-mono text-xs text-[#F3F5F7]">/app/data</span> to{' '}
+            <span className="font-mono text-xs text-[#F3F5F7]">/mnt/user/appdata/wishlist</span> so
+            reinstalls and updates always keep your data.
+          </p>
+          {storageInfo && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-[#8896A4]">
+              <span>
+                Database:{' '}
+                <span className="font-mono text-[#C3CDD6] break-all">{storageInfo.dbPath}</span>
+              </span>
+              <span aria-hidden="true" className="text-[#414F5C]">
+                ·
+              </span>
+              <span className="font-mono tabular-nums text-[#C3CDD6]">
+                {formatBytes(storageInfo.sizeBytes)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDownloadBackup}
+          disabled={backupBusy}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#F3F5F7] bg-[#1E252B] border border-[#2D3842] hover:bg-[#273038] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+        >
+          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+          {backupBusy ? 'Preparing Backup...' : 'Download Database Backup'}
+        </button>
+      </div>
 
       {/* Add Account Modal */}
       {createOpen && (

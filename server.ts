@@ -4,7 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
-import { createDefaultCategoriesForUser, initDatabase } from './server/db.ts';
+import {
+  checkpointDatabase,
+  createDefaultCategoriesForUser,
+  getDatabasePath,
+  initDatabase,
+  resolveDataDir,
+} from './server/db.ts';
 import {
   SlidingWindowRateLimiter,
   clampText,
@@ -705,6 +711,48 @@ app.delete('/api/admin/users/:id', requireAdmin, (req: AuthedRequest, res: Respo
   }
 
   res.json({ ok: true });
+});
+
+app.get('/api/admin/storage', requireAdmin, (_req: AuthedRequest, res: Response) => {
+  const dataDir = resolveDataDir();
+  const dbPath = getDatabasePath();
+  let sizeBytes = 0;
+  try {
+    if (fs.existsSync(dbPath)) {
+      sizeBytes += fs.statSync(dbPath).size;
+    }
+    const walPath = `${dbPath}-wal`;
+    if (fs.existsSync(walPath)) {
+      sizeBytes += fs.statSync(walPath).size;
+    }
+  } catch {
+    // ignore stat errors
+  }
+
+  res.json({
+    dataDir,
+    dbPath,
+    sizeBytes,
+  });
+});
+
+app.get('/api/admin/backup', requireAdmin, (_req: AuthedRequest, res: Response) => {
+  checkpointDatabase(db);
+  const dbPath = getDatabasePath();
+  if (!fs.existsSync(dbPath)) {
+    res.status(404).json({ error: 'Database file not found.' });
+    return;
+  }
+
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = `wishlist-backup-${dateStamp}.db`;
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.download(dbPath, filename, (err) => {
+    if (err && !res.headersSent) {
+      res.status(500).json({ error: 'Could not download database backup.' });
+    }
+  });
 });
 
 // --- USERS & WISHLIST ROUTES ---
@@ -1447,9 +1495,36 @@ async function startServer(): Promise<void> {
     });
   }
 
-  app.listen(port, '0.0.0.0', () => {
+  const server = app.listen(port, '0.0.0.0', () => {
     console.log(`Wishlist running on http://0.0.0.0:${port}`);
   });
+
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`Received ${signal}; flushing SQLite database before exit...`);
+
+    const finalize = () => {
+      try {
+        checkpointDatabase(db);
+        db.close();
+      } catch (err) {
+        console.error('Error closing SQLite database:', err);
+      }
+      process.exit(0);
+    };
+
+    const forceTimer = setTimeout(finalize, 3000);
+    forceTimer.unref();
+    server.close(() => {
+      clearTimeout(forceTimer);
+      finalize();
+    });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 startServer().catch((err) => {

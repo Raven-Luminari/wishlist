@@ -11,6 +11,8 @@
   <Category>Productivity: HomeAutomation:</Category>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
   <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="HTTP port for Wishlist web interface" Type="Port" Display="always" Required="true" Mask="false">3000</Config>
-  <Config Name="AppData Storage" Target="/app/data" Default="/mnt/user/appdata/wishlist" Mode="rw" Description="Persistent SQLite database storage" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/wishlist</Config>
+  <Config Name="AppData Storage" Target="/app/data" Default="/mnt/user/appdata/wishlist" Mode="rw" Description="Persistent SQLite database storage (must be mapped so settings survive container updates/reinstalls)" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/wishlist</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User ID for file ownership (99 = unRAID nobody)" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group ID for file ownership (100 = unRAID users)" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
   <Config Name="Data Directory" Target="DATA_DIR" Default="/app/data" Mode="" Description="Internal container path for SQLite database" Type="Variable" Display="advanced" Required="true" Mask="false">/app/data</Config>
 </Container>

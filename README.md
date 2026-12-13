@@ -9,8 +9,10 @@ A private, locally hosted gift wishlist for friends and family — built for bir
 3. On unRAID, add a Docker container using `unraid-template.xml` (or configure manually):
    - **Repository**: `ghcr.io/raven-luminari/wishlist:latest`
    - **Port**: Container `3000` → Host `3000` (or any free port)
-   - **Path**: Container `/app/data` → Host `/mnt/user/appdata/wishlist`
-   - **Permissions**: Ensure `/mnt/user/appdata/wishlist` is writable by UID `1000` (`chown -R 1000:1000 /mnt/user/appdata/wishlist`).
+   - **Path (Required for Persistence)**: Container `/app/data` → Host `/mnt/user/appdata/wishlist`
+   - **User/Group IDs**: `PUID=99` and `PGID=100` (default unRAID `nobody:users`; the container entrypoint fixes `/app/data` ownership automatically on start).
+
+> **Upgrading / Reinstalling**: Always keep Container Path `/app/data` mapped to the same Host Path (`/mnt/user/appdata/wishlist`) so accounts, wishlists, and claims survive container updates or reinstalls. If your data folder still contains an older `hearthlist.db`, Wishlist automatically migrates it to `wishlist.db` on startup. Admins can also download a full SQLite backup anytime from the **Admin** tab.
 
 ## Local Development
 
