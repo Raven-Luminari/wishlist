@@ -27,6 +27,7 @@ import { ShoppingListView } from './components/ShoppingListView';
 import { PeopleDirectoryView } from './components/PeopleDirectoryView';
 import { AdminSetupView } from './components/AdminSetupView';
 import { AdminPanelView } from './components/AdminPanelView';
+import { PWAInstallButton } from './components/PWAInstallButton';
 
 type ActiveTab = 'wishlists' | 'mylist' | 'shopping' | 'people' | 'admin';
 type AvailabilityFilter = 'all' | 'available' | 'claimed';
@@ -958,10 +959,13 @@ export default function App() {
       <footer className="mt-auto border-t border-[#242D35] bg-[#14191D]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#8896A4]">
           <p>Wishlist · Private to friends &amp; family</p>
-          <p className="inline-flex items-center gap-2">
-            <HardDrive className="w-3.5 h-3.5 text-[#E5AE5D] shrink-0" aria-hidden="true" />
-            <span>Saved on our local server · Never on the public internet · GBP (£)</span>
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <p className="inline-flex items-center gap-2">
+              <HardDrive className="w-3.5 h-3.5 text-[#E5AE5D] shrink-0" aria-hidden="true" />
+              <span>Saved on our local server · Never on the public internet · GBP (£)</span>
+            </p>
+            <PWAInstallButton />
+          </div>
         </div>
       </footer>
 

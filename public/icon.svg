@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A2026" />
+      <stop offset="100%" stop-color="#0E1113" />
+    </linearGradient>
+    <linearGradient id="gold" x1="128" y1="112" x2="384" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0C178" />
+      <stop offset="50%" stop-color="#D99B43" />
+      <stop offset="100%" stop-color="#B97D2B" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <!-- Left ribbon loop -->
+  <path
+    d="M256 184C236 142 198 118 172 132C148 145 150 184 184 196C205 203 232 200 256 196"
+    stroke="url(#gold)"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Right ribbon loop -->
+  <path
+    d="M256 184C276 142 314 118 340 132C364 145 362 184 328 196C307 203 280 200 256 196"
+    stroke="url(#gold)"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Gift lid -->
+  <rect x="128" y="200" width="256" height="52" rx="14" fill="url(#gold)" />
+  <!-- Gift body left & right halves with crisp ribbon gap -->
+  <path d="M144 268H230V382C230 390.837 222.837 398 214 398H160C151.163 398 144 390.837 144 382V268Z" fill="url(#gold)" />
+  <path d="M282 268H368V382C368 390.837 360.837 398 352 398H298C289.163 398 282 390.837 282 382V268Z" fill="url(#gold)" />
+  <!-- Center vertical ribbon -->
+  <rect x="242" y="268" width="28" height="130" rx="4" fill="url(#gold)" />
+  <!-- Ribbon tails crossing lid -->
+  <path
+    d="M256 192L192 276"
+    stroke="#12161A"
+    stroke-width="38"
+    stroke-linecap="round"
+  />
+  <path
+    d="M256 192L320 276"
+    stroke="#12161A"
+    stroke-width="38"
+    stroke-linecap="round"
+  />
+  <path
+    d="M256 192L192 276"
+    stroke="url(#gold)"
+    stroke-width="22"
+    stroke-linecap="round"
+  />
+  <path
+    d="M256 192L320 276"
+    stroke="url(#gold)"
+    stroke-width="22"
+    stroke-linecap="round"
+  />
+</svg>
