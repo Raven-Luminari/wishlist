@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ExternalLink, Package, ShoppingBag, Undo2 } from 'lucide-react';
+import { Check, ExternalLink, Package, ShoppingBag, ShoppingCart, Undo2 } from 'lucide-react';
 import type { AuthUser, ShoppingClaimItem } from '../types';
 import { api, formatPrice, isSafeHttpUrl, priorityLabel } from '../lib/api';
 
@@ -203,9 +203,26 @@ export function ShoppingListView({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  <span className="font-mono tabular-nums text-sm font-medium text-[#F3F5F7] mr-2">
+                  <span className="font-mono tabular-nums text-sm font-medium text-[#F3F5F7] mr-1">
                     {formatPrice(item.priceCents, item.currency)}
                   </span>
+
+                  {safeUrl && (
+                    <a
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={
+                        item.storeName
+                          ? `Go to product at ${item.storeName}`
+                          : `Go to product page for ${item.title}`
+                      }
+                      title={item.storeName ? `Go to ${item.storeName}` : 'Go to product URL'}
+                      className="inline-flex items-center justify-center p-2 text-[#E5AE5D] bg-[#1C2329] hover:bg-[#273038] border border-[#2D3842] rounded-lg transition-colors shrink-0"
+                    >
+                      <ShoppingCart className="w-4 h-4" aria-hidden="true" />
+                    </a>
+                  )}
 
                   <button
                     type="button"

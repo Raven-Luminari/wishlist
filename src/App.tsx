@@ -19,6 +19,7 @@ import type {
 } from './types';
 import { api } from './lib/api';
 import { GiftCard } from './components/GiftCard';
+import { GiftDetailView } from './components/GiftDetailView';
 import { AuthModal } from './components/AuthModal';
 import { ItemFormModal } from './components/ItemFormModal';
 import { ClaimModal } from './components/ClaimModal';
@@ -67,6 +68,7 @@ export default function App() {
   const [claimingItem, setClaimingItem] = useState<WishlistItem | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmDeleteItem, setConfirmDeleteItem] = useState<WishlistItem | null>(null);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
   const loadUsers = useCallback(async (): Promise<PublicUser[]> => {
     setLoadingUsers(true);
@@ -195,6 +197,7 @@ export default function App() {
 
   const handleSelectPerson = (username: string, goToTab: ActiveTab = 'wishlists') => {
     setSelectedUsername(username);
+    setSelectedItemId(null);
     setSelectedCategory('all');
     setAvailabilityFilter('all');
     setSearchQuery('');
@@ -208,6 +211,7 @@ export default function App() {
       return;
     }
     setSelectedUsername(currentUser.username);
+    setSelectedItemId(null);
     setSelectedCategory('all');
     setAvailabilityFilter('all');
     setSearchQuery('');
@@ -217,6 +221,7 @@ export default function App() {
   const handleAuthSuccess = async (user: AuthUser) => {
     setCurrentUser(user);
     setAuthModalMode(null);
+    setSelectedItemId(null);
     await loadUsers();
     setSelectedUsername(user.username);
     setSelectedCategory('all');
@@ -261,6 +266,9 @@ export default function App() {
     setActionBusyId(confirmDeleteItem.id);
     try {
       await api.deleteItem(confirmDeleteItem.id);
+      if (selectedItemId === confirmDeleteItem.id) {
+        setSelectedItemId(null);
+      }
       setConfirmDeleteItem(null);
       await refreshAll();
     } catch (err) {
@@ -344,6 +352,10 @@ export default function App() {
   }
 
   const isViewingWishlistWorkspace = activeTab === 'wishlists' || activeTab === 'mylist';
+  const selectedItem =
+    selectedItemId && wishlist
+      ? wishlist.items.find((i) => i.id === selectedItemId) ?? null
+      : null;
   const canOpenItemModal =
     itemModalOpen &&
     wishlist &&
@@ -357,7 +369,10 @@ export default function App() {
           {/* Zone 1: Single-line Wordmark */}
           <button
             type="button"
-            onClick={() => setActiveTab('wishlists')}
+            onClick={() => {
+              setSelectedItemId(null);
+              setActiveTab('wishlists');
+            }}
             className="text-xl font-semibold tracking-tight text-[#F3F5F7] whitespace-nowrap shrink-0 cursor-pointer"
             style={{ fontFamily: 'var(--font-display)' }}
           >
@@ -371,7 +386,10 @@ export default function App() {
           >
             <button
               type="button"
-              onClick={() => setActiveTab('wishlists')}
+              onClick={() => {
+                setSelectedItemId(null);
+                setActiveTab('wishlists');
+              }}
               className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                 activeTab === 'wishlists'
                   ? 'text-[#F3F5F7] border-[#D99B43]'
@@ -393,7 +411,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('shopping')}
+              onClick={() => {
+                setSelectedItemId(null);
+                setActiveTab('shopping');
+              }}
               className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                 activeTab === 'shopping'
                   ? 'text-[#F3F5F7] border-[#D99B43]'
@@ -404,7 +425,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('people')}
+              onClick={() => {
+                setSelectedItemId(null);
+                setActiveTab('people');
+              }}
               className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                 activeTab === 'people'
                   ? 'text-[#F3F5F7] border-[#D99B43]'
@@ -416,7 +440,10 @@ export default function App() {
             {currentUser?.isAdmin && (
               <button
                 type="button"
-                onClick={() => setActiveTab('admin')}
+                onClick={() => {
+                  setSelectedItemId(null);
+                  setActiveTab('admin');
+                }}
                 className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                   activeTab === 'admin'
                     ? 'text-[#F3F5F7] border-[#D99B43]'
@@ -458,7 +485,10 @@ export default function App() {
         >
           <button
             type="button"
-            onClick={() => setActiveTab('wishlists')}
+            onClick={() => {
+              setSelectedItemId(null);
+              setActiveTab('wishlists');
+            }}
             className={`whitespace-nowrap shrink-0 ${activeTab === 'wishlists' ? 'text-[#E5AE5D] font-semibold' : ''}`}
           >
             Wishlists
@@ -472,14 +502,20 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('shopping')}
+            onClick={() => {
+              setSelectedItemId(null);
+              setActiveTab('shopping');
+            }}
             className={`whitespace-nowrap shrink-0 ${activeTab === 'shopping' ? 'text-[#E5AE5D] font-semibold' : ''}`}
           >
             Shopping List
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('people')}
+            onClick={() => {
+              setSelectedItemId(null);
+              setActiveTab('people');
+            }}
             className={`whitespace-nowrap shrink-0 ${activeTab === 'people' ? 'text-[#E5AE5D] font-semibold' : ''}`}
           >
             People
@@ -487,7 +523,10 @@ export default function App() {
           {currentUser?.isAdmin && (
             <button
               type="button"
-              onClick={() => setActiveTab('admin')}
+              onClick={() => {
+                setSelectedItemId(null);
+                setActiveTab('admin');
+              }}
               className={`whitespace-nowrap shrink-0 ${activeTab === 'admin' ? 'text-[#E5AE5D] font-semibold' : ''}`}
             >
               Admin
@@ -513,8 +552,29 @@ export default function App() {
           </div>
         )}
 
+        {/* Gift Details Page */}
+        {isViewingWishlistWorkspace && selectedItem && wishlist && (
+          <GiftDetailView
+            key={`${selectedItem.id}:${selectedItem.imageUrl}`}
+            item={selectedItem}
+            owner={wishlist.owner}
+            isOwner={wishlist.isOwner}
+            isAdmin={Boolean(currentUser?.isAdmin)}
+            spoilerShieldActive={wishlist.spoilerShieldActive}
+            busy={actionBusyId === selectedItem.id}
+            onBack={() => setSelectedItemId(null)}
+            onClaim={(target) => setClaimingItem(target)}
+            onUnclaim={handleUnclaim}
+            onEdit={(target) => {
+              setEditingItem(target);
+              setItemModalOpen(true);
+            }}
+            onDelete={(target) => setConfirmDeleteItem(target)}
+          />
+        )}
+
         {/* Warm Personal Intro Split (Shown on Wishlists home) */}
-        {activeTab === 'wishlists' && (
+        {activeTab === 'wishlists' && !selectedItem && (
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch pb-8 border-b border-[#242D35]">
             <div className="lg:col-span-5 flex flex-col justify-center space-y-5 py-2">
               <p className="text-xs font-medium text-[#E5AE5D] tracking-wide">
@@ -600,7 +660,7 @@ export default function App() {
         )}
 
         {/* Main Wishlist Catalog & Management View */}
-        {isViewingWishlistWorkspace && (
+        {isViewingWishlistWorkspace && !selectedItem && (
           <section className="space-y-7">
             {/* Person Selector Bar (when browsing Wishlists) */}
             {activeTab === 'wishlists' && (
@@ -912,6 +972,10 @@ export default function App() {
                         isAdmin={Boolean(currentUser?.isAdmin)}
                         spoilerShieldActive={wishlist.spoilerShieldActive}
                         busy={actionBusyId === item.id}
+                        onOpenDetails={(target) => {
+                          setSelectedItemId(target.id);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
                         onClaim={(target) => setClaimingItem(target)}
                         onUnclaim={handleUnclaim}
                         onEdit={(target) => {

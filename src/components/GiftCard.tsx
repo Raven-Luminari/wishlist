@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ExternalLink, Gift, Pencil, Star, Trash2, Undo2 } from 'lucide-react';
+import { Check, Gift, Pencil, ShoppingCart, Star, Trash2, Undo2 } from 'lucide-react';
 import type { WishlistItem } from '../types';
 import {
   formatPrice,
@@ -14,6 +14,7 @@ interface GiftCardProps {
   isOwner: boolean;
   isAdmin?: boolean;
   spoilerShieldActive: boolean;
+  onOpenDetails: (item: WishlistItem) => void;
   onClaim: (item: WishlistItem) => void;
   onUnclaim: (item: WishlistItem) => void;
   onEdit: (item: WishlistItem) => void;
@@ -26,6 +27,7 @@ export function GiftCard({
   isOwner,
   isAdmin = false,
   spoilerShieldActive,
+  onOpenDetails,
   onClaim,
   onUnclaim,
   onEdit,
@@ -48,8 +50,13 @@ export function GiftCard({
         item.isClaimed && !isOwner ? 'bg-[#13171B]' : ''
       }`}
     >
-      {/* 4:3 Visual Frame — Photo or Warm Dark Editorial Plate */}
-      <div className="relative aspect-[4/3] w-full bg-[#1C2329] overflow-hidden border-b border-[#242D35]">
+      {/* Clickable 4:3 Visual Frame — Opens Details Page */}
+      <button
+        type="button"
+        onClick={() => onOpenDetails(item)}
+        aria-label={`View details for ${item.title}`}
+        className="relative block aspect-[4/3] w-full bg-[#1C2329] overflow-hidden border-b border-[#242D35] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D99B43]"
+      >
         {showImage ? (
           <img
             src={item.imageUrl}
@@ -72,7 +79,7 @@ export function GiftCard({
             </div>
             <div className="space-y-1.5">
               <p
-                className="text-xl leading-snug text-[#ECEFF2] line-clamp-2"
+                className="text-xl leading-snug text-[#ECEFF2] line-clamp-2 group-hover:text-[#E5AE5D] transition-colors"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {item.title}
@@ -83,86 +90,102 @@ export function GiftCard({
             </div>
           </div>
         )}
-      </div>
+      </button>
 
       {/* Card Body — Strict Field Order & Zero-Pill Metadata */}
       <div className="flex flex-1 flex-col p-5 gap-3">
-        {/* Line 1: Quiet Unboxed Metadata */}
-        <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#8896A4]">
-          <span className="font-medium text-[#C3CDD6]">{item.categoryName}</span>
-          <span aria-hidden="true" className="text-[#414F5C]">
-            ·
-          </span>
-          <span
-            className={`inline-flex items-center gap-1 font-medium ${
-              item.priority === 3
-                ? 'text-[#F28B82]'
-                : item.priority === 2
-                  ? 'text-[#E5AE5D]'
-                  : 'text-[#8896A4]'
-            }`}
-          >
-            {item.priority === 3 && <Star className="w-3 h-3 fill-current" aria-hidden="true" />}
-            {priorityLabel(item.priority)}
-          </span>
-          {item.storeName && (
-            <>
-              <span aria-hidden="true" className="text-[#414F5C]">
-                ·
-              </span>
-              {safeStoreUrl ? (
-                <a
-                  href={safeStoreUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#C3CDD6] hover:text-[#E5AE5D] underline underline-offset-2 decoration-[#414F5C] hover:decoration-[#E5AE5D]"
-                >
-                  <span className="truncate max-w-[140px]">{item.storeName}</span>
-                  <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
-                </a>
-              ) : (
-                <span className="truncate max-w-[140px]">{item.storeName}</span>
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Line 2: Primary Title */}
-        <h3 className="text-base font-semibold leading-snug text-[#F3F5F7]">{item.title}</h3>
-
-        {/* Line 3: Description / Sizing Notes */}
-        {item.description ? (
-          <p className="text-sm leading-relaxed text-[#A3B0BC] line-clamp-3">{item.description}</p>
-        ) : (
-          <p className="text-sm text-[#647382]">No extra notes added.</p>
-        )}
-
-        {/* Claim Status Line (Non-Pill, Explicit Text + Icon for Accessibility) */}
-        {!isOwner && item.isClaimed && (
-          <div className="pt-1 text-xs font-medium text-[#A3B0BC] flex items-center gap-1.5">
-            <Check className="w-3.5 h-3.5 text-[#6EE7B7] shrink-0" aria-hidden="true" />
-            <span>
-              {item.claimedByMe || canGuestUnclaim
-                ? 'Claimed by you — reserved so nobody buys a duplicate'
-                : `Claimed by ${item.claimedByName ?? 'a friend'}`}
+        {/* Clickable Content Region (Metadata, Title, Description, Claim Status) — Opens Details Page */}
+        <button
+          type="button"
+          onClick={() => onOpenDetails(item)}
+          className="flex flex-1 flex-col items-start text-left gap-3 w-full cursor-pointer group/details rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B43]"
+        >
+          {/* Line 1: Quiet Unboxed Metadata */}
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#8896A4]">
+            <span className="font-medium text-[#C3CDD6]">{item.categoryName}</span>
+            <span aria-hidden="true" className="text-[#414F5C]">
+              ·
             </span>
+            <span
+              className={`inline-flex items-center gap-1 font-medium ${
+                item.priority === 3
+                  ? 'text-[#F28B82]'
+                  : item.priority === 2
+                    ? 'text-[#E5AE5D]'
+                    : 'text-[#8896A4]'
+              }`}
+            >
+              {item.priority === 3 && <Star className="w-3 h-3 fill-current" aria-hidden="true" />}
+              {priorityLabel(item.priority)}
+            </span>
+            {item.storeName && (
+              <>
+                <span aria-hidden="true" className="text-[#414F5C]">
+                  ·
+                </span>
+                <span className="truncate max-w-[140px] text-[#C3CDD6]">{item.storeName}</span>
+              </>
+            )}
           </div>
-        )}
 
-        {isOwner && !spoilerShieldActive && item.isClaimed && (
-          <div className="pt-1 text-xs font-medium text-[#6EE7B7] flex items-center gap-1.5">
-            <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Claimed by {item.claimedByName ?? 'someone'}</span>
-          </div>
-        )}
+          {/* Line 2: Primary Title */}
+          <h3 className="text-base font-semibold leading-snug text-[#F3F5F7] group-hover/details:text-[#E5AE5D] transition-colors">
+            {item.title}
+          </h3>
 
-        {/* Footer Baseline: Price + Action */}
-        <div className="mt-auto pt-4 border-t border-[#222A31] flex items-center justify-between gap-3">
-          <div className="font-mono tabular-nums text-[15px] font-medium text-[#F3F5F7]">
+          {/* Line 3: Description / Sizing Notes */}
+          {item.description ? (
+            <p className="text-sm leading-relaxed text-[#A3B0BC] line-clamp-3">
+              {item.description}
+            </p>
+          ) : (
+            <p className="text-sm text-[#647382]">No extra notes added.</p>
+          )}
+
+          {/* Claim Status Line (Non-Pill, Explicit Text + Icon for Accessibility) */}
+          {!isOwner && item.isClaimed && (
+            <div className="pt-1 text-xs font-medium text-[#A3B0BC] flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#6EE7B7] shrink-0" aria-hidden="true" />
+              <span>
+                {item.claimedByMe || canGuestUnclaim
+                  ? 'Claimed by you — reserved so nobody buys a duplicate'
+                  : `Claimed by ${item.claimedByName ?? 'a friend'}`}
+              </span>
+            </div>
+          )}
+
+          {isOwner && !spoilerShieldActive && item.isClaimed && (
+            <div className="pt-1 text-xs font-medium text-[#6EE7B7] flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Claimed by {item.claimedByName ?? 'someone'}</span>
+            </div>
+          )}
+        </button>
+
+        {/* Footer Baseline: Price + Direct Cart Link + Action */}
+        <div className="mt-auto pt-4 border-t border-[#222A31] flex items-center justify-between gap-2.5">
+          <div className="font-mono tabular-nums text-[15px] font-medium text-[#F3F5F7] whitespace-nowrap">
             {formatPrice(item.priceCents, item.currency)}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {safeStoreUrl && (
+              <a
+                href={safeStoreUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={
+                  item.storeName
+                    ? `Go to product at ${item.storeName}`
+                    : `Go to product page for ${item.title}`
+                }
+                title={item.storeName ? `Go to ${item.storeName}` : 'Go to product URL'}
+                className="inline-flex items-center justify-center p-2 text-[#E5AE5D] bg-[#1C2329] hover:bg-[#273038] border border-[#2D3842] rounded-lg transition-colors shrink-0"
+              >
+                <ShoppingCart className="w-4 h-4" aria-hidden="true" />
+              </a>
+            )}
+
             {isOwner ? (
               <>
                 {canUnclaim && (
