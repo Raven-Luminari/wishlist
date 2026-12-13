@@ -267,10 +267,10 @@ export const api = {
 
   async createItem(payload: {
     title: string;
-    categoryId: string | null;
+    categoryId?: string | null;
     description: string;
     priceCents: number | null;
-    storeName: string;
+    storeName?: string;
     storeUrl: string;
     imageUrl: string;
     priority: PriorityLevel;

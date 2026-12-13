@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ExternalLink, Package, ShoppingBag, ShoppingCart, Undo2 } from 'lucide-react';
+import { Check, Package, ShoppingBag, ShoppingCart, Undo2 } from 'lucide-react';
 import type { AuthUser, ShoppingClaimItem } from '../types';
 import { api, formatPrice, isSafeHttpUrl, priorityLabel } from '../lib/api';
 
@@ -162,31 +162,7 @@ export function ShoppingListView({
                     <span aria-hidden="true" className="text-[#414F5C]">
                       ·
                     </span>
-                    <span>{item.categoryName}</span>
-                    <span aria-hidden="true" className="text-[#414F5C]">
-                      ·
-                    </span>
                     <span>{priorityLabel(item.priority)}</span>
-                    {item.storeName && (
-                      <>
-                        <span aria-hidden="true" className="text-[#414F5C]">
-                          ·
-                        </span>
-                        {safeUrl ? (
-                          <a
-                            href={safeUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[#C3CDD6] hover:text-[#E5AE5D] underline underline-offset-2"
-                          >
-                            {item.storeName}
-                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                          </a>
-                        ) : (
-                          <span>{item.storeName}</span>
-                        )}
-                      </>
-                    )}
                   </div>
 
                   <h3
@@ -212,12 +188,8 @@ export function ShoppingListView({
                       href={safeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={
-                        item.storeName
-                          ? `Go to product at ${item.storeName}`
-                          : `Go to product page for ${item.title}`
-                      }
-                      title={item.storeName ? `Go to ${item.storeName}` : 'Go to product URL'}
+                      aria-label={`Go to product page for ${item.title}`}
+                      title="Go to product URL"
                       className="inline-flex items-center justify-center p-2 text-[#E5AE5D] bg-[#1C2329] hover:bg-[#273038] border border-[#2D3842] rounded-lg transition-colors shrink-0"
                     >
                       <ShoppingCart className="w-4 h-4" aria-hidden="true" />

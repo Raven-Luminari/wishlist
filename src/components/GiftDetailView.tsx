@@ -117,8 +117,7 @@ export function GiftDetailView({
               />
             ) : (
               <div className="w-full h-full flex flex-col justify-between p-8 bg-gradient-to-br from-[#1C2329] via-[#171D22] to-[#12161A]">
-                <div className="flex items-center justify-between text-[#8896A4]">
-                  <span className="text-xs font-medium tracking-wide">{item.categoryName}</span>
+                <div className="flex items-center justify-end text-[#8896A4]">
                   <Gift className="w-5 h-5 text-[#5D6B78]" strokeWidth={1.6} />
                 </div>
                 <div className="space-y-2">
@@ -128,9 +127,6 @@ export function GiftDetailView({
                   >
                     {item.title}
                   </p>
-                  {item.storeName && (
-                    <p className="text-sm text-[#8896A4]">From {item.storeName}</p>
-                  )}
                 </div>
               </div>
             )}
@@ -141,10 +137,6 @@ export function GiftDetailView({
         <div className="lg:col-span-6 bg-[#161B1F] border border-[#273038] rounded-2xl p-6 sm:p-8 space-y-6">
           {/* Quiet Unboxed Metadata */}
           <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#8896A4]">
-            <span className="font-medium text-[#C3CDD6]">{item.categoryName}</span>
-            <span aria-hidden="true" className="text-[#414F5C]">
-              ·
-            </span>
             <span
               className={`inline-flex items-center gap-1 font-medium ${
                 item.priority === 3
@@ -188,32 +180,25 @@ export function GiftDetailView({
             )}
           </div>
 
-          {/* Store / Website Details */}
-          {(item.storeName || safeStoreUrl) && (
+          {/* Product Link */}
+          {safeStoreUrl && (
             <div className="pt-5 border-t border-[#242D35] flex items-center justify-between gap-4">
               <div className="min-w-0 space-y-0.5">
-                <span className="block text-xs text-[#8896A4]">Store / Website</span>
-                <span className="block text-sm font-medium text-[#F3F5F7] truncate">
-                  {item.storeName || storeHostname}
+                <span className="block text-xs text-[#8896A4]">Website Link</span>
+                <span className="block text-sm font-mono text-[#C3CDD6] truncate">
+                  {storeHostname || safeStoreUrl}
                 </span>
-                {storeHostname && item.storeName && (
-                  <span className="block text-xs font-mono text-[#647382] truncate">
-                    {storeHostname}
-                  </span>
-                )}
               </div>
 
-              {safeStoreUrl && (
-                <a
-                  href={safeStoreUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E5AE5D] hover:underline whitespace-nowrap shrink-0"
-                >
-                  Open link
-                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
-              )}
+              <a
+                href={safeStoreUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E5AE5D] hover:underline whitespace-nowrap shrink-0"
+              >
+                Open link
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
             </div>
           )}
 
@@ -255,7 +240,7 @@ export function GiftDetailView({
                 }`}
               >
                 <ShoppingCart className="w-4 h-4 text-current shrink-0" aria-hidden="true" />
-                <span>{item.storeName ? `Buy at ${item.storeName}` : 'Go to Product'}</span>
+                <span>Go to Product</span>
               </a>
             )}
 

@@ -73,8 +73,7 @@ export function GiftCard({
               item.isClaimed && !isOwner ? 'opacity-55' : ''
             }`}
           >
-            <div className="flex items-center justify-between text-[#8896A4]">
-              <span className="text-xs font-medium tracking-wide">{item.categoryName}</span>
+            <div className="flex items-center justify-end text-[#8896A4]">
               <Gift className="w-4 h-4 text-[#5D6B78]" strokeWidth={1.6} />
             </div>
             <div className="space-y-1.5">
@@ -84,9 +83,6 @@ export function GiftCard({
               >
                 {item.title}
               </p>
-              {item.storeName && (
-                <p className="text-xs text-[#8896A4]">From {item.storeName}</p>
-              )}
             </div>
           </div>
         )}
@@ -100,12 +96,8 @@ export function GiftCard({
           onClick={() => onOpenDetails(item)}
           className="flex flex-1 flex-col items-start text-left gap-3 w-full cursor-pointer group/details rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D99B43]"
         >
-          {/* Line 1: Quiet Unboxed Metadata */}
+          {/* Line 1: Quiet Unboxed Priority Metadata */}
           <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#8896A4]">
-            <span className="font-medium text-[#C3CDD6]">{item.categoryName}</span>
-            <span aria-hidden="true" className="text-[#414F5C]">
-              ·
-            </span>
             <span
               className={`inline-flex items-center gap-1 font-medium ${
                 item.priority === 3
@@ -118,14 +110,6 @@ export function GiftCard({
               {item.priority === 3 && <Star className="w-3 h-3 fill-current" aria-hidden="true" />}
               {priorityLabel(item.priority)}
             </span>
-            {item.storeName && (
-              <>
-                <span aria-hidden="true" className="text-[#414F5C]">
-                  ·
-                </span>
-                <span className="truncate max-w-[140px] text-[#C3CDD6]">{item.storeName}</span>
-              </>
-            )}
           </div>
 
           {/* Line 2: Primary Title */}
@@ -174,12 +158,8 @@ export function GiftCard({
                 href={safeStoreUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={
-                  item.storeName
-                    ? `Go to product at ${item.storeName}`
-                    : `Go to product page for ${item.title}`
-                }
-                title={item.storeName ? `Go to ${item.storeName}` : 'Go to product URL'}
+                aria-label={`Go to product page for ${item.title}`}
+                title="Go to product URL"
                 className="inline-flex items-center justify-center p-2 text-[#E5AE5D] bg-[#1C2329] hover:bg-[#273038] border border-[#2D3842] rounded-lg transition-colors shrink-0"
               >
                 <ShoppingCart className="w-4 h-4" aria-hidden="true" />

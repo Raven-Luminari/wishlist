@@ -87,24 +87,20 @@ export function ClaimModal({
               <span className="font-mono tabular-nums font-medium text-[#F3F5F7]">
                 {formatPrice(item.priceCents, item.currency)}
               </span>
-              {item.storeName && (
+              {safeStoreUrl && (
                 <>
                   <span aria-hidden="true" className="text-[#414F5C]">
                     ·
                   </span>
-                  {safeStoreUrl ? (
-                    <a
-                      href={safeStoreUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[#E5AE5D] hover:underline"
-                    >
-                      {item.storeName}
-                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <span>{item.storeName}</span>
-                  )}
+                  <a
+                    href={safeStoreUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[#E5AE5D] hover:underline"
+                  >
+                    Product link
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                  </a>
                 </>
               )}
             </div>

@@ -1,26 +1,22 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Plus, Trash2, X } from 'lucide-react';
-import type { AuthUser, Category } from '../types';
+import { Check, X } from 'lucide-react';
+import type { AuthUser } from '../types';
 import { api } from '../lib/api';
 
 interface AccountSettingsModalProps {
   user: AuthUser;
-  categories: Category[];
   onClose: () => void;
   onUserUpdated: (user: AuthUser) => void;
-  onCategoriesChanged: () => void;
   onLogout: () => void;
 }
 
 export function AccountSettingsModal({
   user,
-  categories,
   onClose,
   onUserUpdated,
-  onCategoriesChanged,
   onLogout,
 }: AccountSettingsModalProps) {
-  const [tab, setTab] = useState<'profile' | 'categories' | 'pin'>('profile');
+  const [tab, setTab] = useState<'profile' | 'pin'>('profile');
 
   // Profile state
   const [displayName, setDisplayName] = useState(user.displayName);
@@ -30,11 +26,6 @@ export function AccountSettingsModal({
   const [profileMsg, setProfileMsg] = useState('');
   const [profileErr, setProfileErr] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
-
-  // Category state
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [catErr, setCatErr] = useState('');
-  const [catBusy, setCatBusy] = useState(false);
 
   // PIN state
   const [currentPin, setCurrentPin] = useState('');
@@ -62,35 +53,6 @@ export function AccountSettingsModal({
       setProfileErr(err instanceof Error ? err.message : 'Could not update profile.');
     } finally {
       setSavingProfile(false);
-    }
-  };
-
-  const handleAddCategory = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!newCategoryName.trim()) return;
-    setCatErr('');
-    setCatBusy(true);
-    try {
-      await api.createCategory(newCategoryName.trim());
-      setNewCategoryName('');
-      onCategoriesChanged();
-    } catch (err) {
-      setCatErr(err instanceof Error ? err.message : 'Could not add category.');
-    } finally {
-      setCatBusy(false);
-    }
-  };
-
-  const handleDeleteCategory = async (cat: Category) => {
-    setCatErr('');
-    setCatBusy(true);
-    try {
-      await api.deleteCategory(cat.id);
-      onCategoriesChanged();
-    } catch (err) {
-      setCatErr(err instanceof Error ? err.message : 'Could not remove category.');
-    } finally {
-      setCatBusy(false);
     }
   };
 
@@ -146,11 +108,10 @@ export function AccountSettingsModal({
         </div>
 
         <div className="px-6 pt-5">
-          <div className="grid grid-cols-3 gap-1 p-1 bg-[#0E1113] border border-[#242D35] rounded-lg">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-[#0E1113] border border-[#242D35] rounded-lg">
             {(
               [
                 ['profile', 'Profile & Privacy'],
-                ['categories', 'Categories'],
                 ['pin', 'Change PIN'],
               ] as const
             ).map(([key, label]) => (
@@ -268,61 +229,6 @@ export function AccountSettingsModal({
                 </button>
               </div>
             </form>
-          )}
-
-          {tab === 'categories' && (
-            <div className="space-y-4">
-              {catErr && (
-                <div className="px-3.5 py-2.5 text-xs font-medium text-[#FCA5A5] bg-[#2B1418] border border-[#5C232C] rounded-lg">
-                  {catErr}
-                </div>
-              )}
-
-              <form onSubmit={handleAddCategory} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder="Add a category (e.g. Board Games)"
-                  maxLength={40}
-                  className="flex-1 px-3.5 py-2.5 text-sm bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:text-[#647382]"
-                />
-                <button
-                  type="submit"
-                  disabled={catBusy || !newCategoryName.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg whitespace-nowrap disabled:opacity-50"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add
-                </button>
-              </form>
-
-              <ul className="divide-y divide-[#242D35] border-t border-[#242D35]">
-                {categories.length === 0 ? (
-                  <li className="py-6 text-center text-xs text-[#8896A4]">
-                    No categories yet. Add one above to organize your wishlist.
-                  </li>
-                ) : (
-                  categories.map((cat) => (
-                    <li key={cat.id} className="py-3 flex items-center justify-between gap-3">
-                      <span className="text-sm font-medium text-[#F3F5F7]">{cat.name}</span>
-                      <button
-                        type="button"
-                        disabled={catBusy}
-                        onClick={() => handleDeleteCategory(cat)}
-                        aria-label={`Delete category ${cat.name}`}
-                        className="p-2 text-[#8896A4] hover:text-[#FCA5A5] hover:bg-[#2B1418] rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </li>
-                  ))
-                )}
-              </ul>
-              <p className="text-xs text-[#8896A4]">
-                Removing a category keeps your gift items intact and moves them to Uncategorized.
-              </p>
-            </div>
           )}
 
           {tab === 'pin' && (

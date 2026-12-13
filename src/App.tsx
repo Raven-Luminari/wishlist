@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import type {
   AuthUser,
-  Category,
   PublicUser,
   ShoppingClaimItem,
   WishlistItem,
@@ -44,7 +43,6 @@ export default function App() {
   const [users, setUsers] = useState<PublicUser[]>([]);
   const [selectedUsername, setSelectedUsername] = useState<string>('');
   const [wishlist, setWishlist] = useState<WishlistResponse | null>(null);
-  const [myCategories, setMyCategories] = useState<Category[]>([]);
   const [myClaims, setMyClaims] = useState<ShoppingClaimItem[]>([]);
 
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -55,7 +53,6 @@ export default function App() {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   // Filters & sorting
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [availabilityFilter, setAvailabilityFilter] = useState<AvailabilityFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('priority');
   const [searchQuery, setSearchQuery] = useState('');
@@ -105,17 +102,12 @@ export default function App() {
   const loadMyClaims = useCallback(async () => {
     if (!currentUser) {
       setMyClaims([]);
-      setMyCategories([]);
       return;
     }
     setLoadingClaims(true);
     try {
-      const [claimsRes, myListRes] = await Promise.all([
-        api.listMyClaims(),
-        api.getWishlist(currentUser.username, false),
-      ]);
+      const claimsRes = await api.listMyClaims();
       setMyClaims(claimsRes.claims);
-      setMyCategories(myListRes.categories);
     } catch {
       // Quietly handle if session expired
     } finally {
@@ -159,13 +151,12 @@ export default function App() {
     }
   }, [needsAdminSetup, selectedUsername, currentUser, revealOwnClaims, loadWishlist]);
 
-  // Fetch shopping claims & own categories when signed in
+  // Fetch shopping claims when signed in
   useEffect(() => {
     if (!needsAdminSetup && currentUser) {
       loadMyClaims();
     } else if (!currentUser) {
       setMyClaims([]);
-      setMyCategories([]);
     }
   }, [needsAdminSetup, currentUser, loadMyClaims]);
 
@@ -198,7 +189,6 @@ export default function App() {
   const handleSelectPerson = (username: string, goToTab: ActiveTab = 'wishlists') => {
     setSelectedUsername(username);
     setSelectedItemId(null);
-    setSelectedCategory('all');
     setAvailabilityFilter('all');
     setSearchQuery('');
     setRevealOwnClaims(false);
@@ -212,7 +202,6 @@ export default function App() {
     }
     setSelectedUsername(currentUser.username);
     setSelectedItemId(null);
-    setSelectedCategory('all');
     setAvailabilityFilter('all');
     setSearchQuery('');
     setActiveTab('mylist');
@@ -224,7 +213,6 @@ export default function App() {
     setSelectedItemId(null);
     await loadUsers();
     setSelectedUsername(user.username);
-    setSelectedCategory('all');
     setAvailabilityFilter('all');
     setActiveTab('mylist');
   };
@@ -278,33 +266,18 @@ export default function App() {
     }
   };
 
-  const handleCategoryCreated = (newCategory: Category) => {
-    setWishlist((prev) =>
-      prev ? { ...prev, categories: [...prev.categories, newCategory] } : prev
-    );
-    setMyCategories((prev) => [...prev, newCategory]);
-  };
-
   const filteredItems = useMemo(() => {
     if (!wishlist) return [];
     const q = searchQuery.trim().toLowerCase();
 
     const matches = wishlist.items.filter((item) => {
-      if (selectedCategory !== 'all') {
-        if (selectedCategory === 'uncategorized') {
-          if (item.categoryId !== null) return false;
-        } else if (item.categoryId !== selectedCategory) {
-          return false;
-        }
-      }
-
       if (!wishlist.spoilerShieldActive) {
         if (availabilityFilter === 'available' && item.isClaimed) return false;
         if (availabilityFilter === 'claimed' && !item.isClaimed) return false;
       }
 
       if (q) {
-        const hay = `${item.title} ${item.description} ${item.storeName} ${item.categoryName}`.toLowerCase();
+        const hay = `${item.title} ${item.description}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -327,12 +300,7 @@ export default function App() {
       }
       return b.createdAt.localeCompare(a.createdAt);
     });
-  }, [wishlist, selectedCategory, availabilityFilter, searchQuery, sortMode]);
-
-  const hasUncategorized = useMemo(
-    () => Boolean(wishlist?.items.some((i) => i.categoryId === null)),
-    [wishlist]
-  );
+  }, [wishlist, availabilityFilter, searchQuery, sortMode]);
 
   if (setupChecking) {
     return (
@@ -797,67 +765,24 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Filter, Search & Sort Toolbar */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  {/* Category Tabs */}
-                  <div className="flex items-center gap-1.5 p-1 bg-[#14191D] border border-[#242D35] rounded-lg overflow-x-auto max-w-full">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCategory('all')}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                        selectedCategory === 'all'
-                          ? 'bg-[#222B33] text-[#F3F5F7]'
-                          : 'text-[#8896A4] hover:text-[#F3F5F7]'
-                      }`}
-                    >
-                      All Categories
-                    </button>
-                    {wishlist.categories.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat.id)}
-                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                          selectedCategory === cat.id
-                            ? 'bg-[#222B33] text-[#F3F5F7]'
-                            : 'text-[#8896A4] hover:text-[#F3F5F7]'
-                        }`}
-                      >
-                        {cat.name}
-                      </button>
-                    ))}
-                    {hasUncategorized && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCategory('uncategorized')}
-                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                          selectedCategory === 'uncategorized'
-                            ? 'bg-[#222B33] text-[#F3F5F7]'
-                            : 'text-[#8896A4] hover:text-[#F3F5F7]'
-                        }`}
-                      >
-                        Uncategorized
-                      </button>
-                    )}
+                {/* Search, Availability & Sort Toolbar */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="relative flex-1 sm:max-w-xs">
+                    <Search
+                      className="w-3.5 h-3.5 text-[#647382] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Filter gifts..."
+                      aria-label="Filter gifts"
+                      className="w-full pl-8 pr-3 py-2 text-xs bg-[#161B1F] border border-[#273038] rounded-lg text-[#F3F5F7] placeholder:text-[#647382] focus:border-[#D99B43]"
+                    />
                   </div>
 
-                  {/* Right Controls: Search, Availability, Sort */}
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="relative flex-1 sm:flex-initial">
-                      <Search
-                        className="w-3.5 h-3.5 text-[#647382] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                        aria-hidden="true"
-                      />
-                      <input
-                        type="search"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Filter gifts or stores..."
-                        aria-label="Filter gifts or stores"
-                        className="w-full sm:w-48 pl-8 pr-3 py-2 text-xs bg-[#161B1F] border border-[#273038] rounded-lg text-[#F3F5F7] placeholder:text-[#647382] focus:border-[#D99B43]"
-                      />
-                    </div>
-
                     {!wishlist.spoilerShieldActive && (
                       <div className="flex items-center gap-1 p-1 bg-[#14191D] border border-[#242D35] rounded-lg">
                         {(
@@ -924,7 +849,7 @@ export default function App() {
                         </p>
                         <p className="text-sm text-[#8896A4] max-w-md mx-auto">
                           {wishlist.isOwner
-                            ? 'Add items with store links, approximate GBP prices, categories, and priority ratings so friends and family always know what you would enjoy.'
+                            ? 'Add items with product links, approximate GBP prices, notes, and priority ratings so friends and family always know what you would enjoy.'
                             : 'Check back soon or pick someone else from the list above.'}
                         </p>
                         {wishlist.isOwner && (
@@ -951,7 +876,6 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedCategory('all');
                             setAvailabilityFilter('all');
                             setSearchQuery('');
                           }}
@@ -1052,9 +976,7 @@ export default function App() {
 
       {canOpenItemModal && wishlist && (
         <ItemFormModal
-          categories={wishlist.categories}
           editingItem={editingItem}
-          allowCreateCategory={wishlist.isOwner}
           onClose={() => {
             setItemModalOpen(false);
             setEditingItem(null);
@@ -1064,7 +986,6 @@ export default function App() {
             setEditingItem(null);
             await refreshAll();
           }}
-          onCategoryCreated={handleCategoryCreated}
         />
       )}
 
@@ -1088,13 +1009,11 @@ export default function App() {
       {settingsOpen && currentUser && (
         <AccountSettingsModal
           user={currentUser}
-          categories={myCategories}
           onClose={() => setSettingsOpen(false)}
           onUserUpdated={async (updated) => {
             setCurrentUser(updated);
             await refreshAll();
           }}
-          onCategoriesChanged={refreshAll}
           onLogout={handleLogout}
         />
       )}
