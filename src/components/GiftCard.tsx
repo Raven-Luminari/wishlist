@@ -126,14 +126,14 @@ export function GiftCard({
             <p className="text-sm text-[#647382]">No extra notes added.</p>
           )}
 
-          {/* Claim Status Line (Non-Pill, Explicit Text + Icon for Accessibility) */}
+          {/* Purchased Status Line (Non-Pill, Explicit Text + Icon for Accessibility) */}
           {!isOwner && item.isClaimed && (
             <div className="pt-1 text-xs font-medium text-[#A3B0BC] flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 text-[#6EE7B7] shrink-0" aria-hidden="true" />
               <span>
                 {item.claimedByMe || canGuestUnclaim
-                  ? 'Claimed by you — reserved so nobody buys a duplicate'
-                  : `Claimed by ${item.claimedByName ?? 'a friend'}`}
+                  ? 'Marked as purchased by you'
+                  : `Purchased by ${item.claimedByName ?? 'someone'}`}
               </span>
             </div>
           )}
@@ -141,7 +141,7 @@ export function GiftCard({
           {isOwner && !spoilerShieldActive && item.isClaimed && (
             <div className="pt-1 text-xs font-medium text-[#6EE7B7] flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Claimed by {item.claimedByName ?? 'someone'}</span>
+              <span>Purchased by {item.claimedByName ?? 'someone'}</span>
             </div>
           )}
         </button>
@@ -174,9 +174,9 @@ export function GiftCard({
                     disabled={busy}
                     onClick={() => onUnclaim(item)}
                     className="px-2.5 py-2 text-xs font-medium text-[#A3B0BC] hover:text-[#F3F5F7] rounded-lg hover:bg-[#1E252B] transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
-                    title="Clear claim"
+                    title="Mark as available again"
                   >
-                    Clear claim
+                    Undo
                   </button>
                 )}
                 <button
@@ -234,11 +234,11 @@ export function GiftCard({
                       className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#E2E8EE] border border-[#34404A] bg-[#161B1F] hover:bg-[#1E252B] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      {item.claimedByMe || canGuestUnclaim ? 'Unclaim' : 'Clear claim'}
+                      Undo
                     </button>
                   ) : (
                     <span className="text-xs font-medium text-[#8896A4] whitespace-nowrap shrink-0">
-                      Reserved
+                      Purchased
                     </span>
                   )
                 ) : (
@@ -246,9 +246,9 @@ export function GiftCard({
                     type="button"
                     disabled={busy}
                     onClick={() => onClaim(item)}
-                    className="px-4 py-2 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="px-3.5 py-2 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
-                    Claim Gift
+                    Mark as purchased
                   </button>
                 )}
               </>

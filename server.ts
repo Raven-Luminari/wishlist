@@ -153,24 +153,33 @@ app.get('/api/setup/status', (_req, res) => {
   res.json({ needsAdminSetup: !hasAnyAdmin() });
 });
 
+function slugFromName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30);
+}
+
 app.post('/api/setup/admin', (req: AuthedRequest, res: Response) => {
   const displayName = clampText(req.body?.displayName, 60);
-  const username = normalizeUsername(req.body?.username);
+  const username =
+    normalizeUsername(req.body?.username) || normalizeUsername(slugFromName(displayName));
   const pin = validatePin(req.body?.pin);
   const bio = clampText(req.body?.bio, 260);
 
   if (!displayName || displayName.length < 2) {
-    res.status(400).json({ error: 'Display name must be at least 2 characters.' });
+    res.status(400).json({ error: 'Enter your first name (at least 2 letters).' });
     return;
   }
   if (!username) {
     res.status(400).json({
-      error: 'Username must be 2–30 characters using lowercase letters, numbers, hyphens, or underscores.',
+      error: 'Name must include at least 2 letters or numbers.',
     });
     return;
   }
   if (!pin) {
-    res.status(400).json({ error: 'Admin PIN must be 4 to 8 digits.' });
+    res.status(400).json({ error: 'PIN must be 4 to 8 numbers.' });
     return;
   }
 
@@ -238,28 +247,33 @@ app.post('/api/auth/register', (req: AuthedRequest, res: Response) => {
   }
 
   const displayName = clampText(req.body?.displayName, 60);
-  const username = normalizeUsername(req.body?.username);
+  const username =
+    normalizeUsername(req.body?.username) || normalizeUsername(slugFromName(displayName));
   const pin = validatePin(req.body?.pin);
   const bio = clampText(req.body?.bio, 260);
 
   if (!displayName || displayName.length < 2) {
-    res.status(400).json({ error: 'Display name must be at least 2 characters.' });
+    res.status(400).json({ error: 'Enter your first name (at least 2 letters).' });
     return;
   }
   if (!username) {
     res.status(400).json({
-      error: 'Username must be 2–30 characters using lowercase letters, numbers, hyphens, or underscores.',
+      error: 'Name must include at least 2 letters or numbers.',
     });
     return;
   }
   if (!pin) {
-    res.status(400).json({ error: 'PIN must be 4 to 8 digits.' });
+    res.status(400).json({ error: 'PIN must be 4 to 8 numbers.' });
     return;
   }
 
-  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+  const existing = db
+    .prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(display_name) = LOWER(?)')
+    .get(username, displayName);
   if (existing) {
-    res.status(409).json({ error: 'That username is already taken. Try another one.' });
+    res.status(409).json({
+      error: "There's already a list with that name — try adding a last initial (e.g. Sarah M).",
+    });
     return;
   }
 
@@ -291,14 +305,16 @@ app.post('/api/auth/register', (req: AuthedRequest, res: Response) => {
 });
 
 app.post('/api/auth/login', (req: AuthedRequest, res: Response) => {
-  const username = normalizeUsername(req.body?.username);
+  const rawIdentifier = clampText(req.body?.name ?? req.body?.username, 60);
+  const slugIdentifier =
+    normalizeUsername(rawIdentifier) || normalizeUsername(slugFromName(rawIdentifier));
   const pin = validatePin(req.body?.pin);
-  if (!username || !pin) {
-    res.status(400).json({ error: 'Enter a valid username and 4–8 digit PIN.' });
+  if (!rawIdentifier || rawIdentifier.length < 2 || !pin) {
+    res.status(400).json({ error: 'Enter your name and 4–8 digit PIN.' });
     return;
   }
 
-  const rateKey = `${req.ip ?? 'unknown'}:${username}`;
+  const rateKey = `${req.ip ?? 'unknown'}:${slugIdentifier || rawIdentifier.toLowerCase()}`;
   const limit = pinRateLimiter.check(rateKey);
   if (!limit.allowed) {
     res.status(429).json({
@@ -310,9 +326,11 @@ app.post('/api/auth/login', (req: AuthedRequest, res: Response) => {
   const row = db
     .prepare(
       `SELECT id, username, display_name, bio, pin_hash, spoiler_shield, wishlist_private, is_admin, created_at
-       FROM users WHERE username = ?`
+       FROM users
+       WHERE LOWER(username) = LOWER(?) OR LOWER(display_name) = LOWER(?)
+       LIMIT 1`
     )
-    .get(username) as
+    .get(slugIdentifier || rawIdentifier, rawIdentifier) as
     | {
         id: string;
         username: string;
@@ -328,7 +346,7 @@ app.post('/api/auth/login', (req: AuthedRequest, res: Response) => {
 
   if (!row || !verifyPin(pin, row.pin_hash)) {
     pinRateLimiter.recordFailure(rateKey);
-    res.status(401).json({ error: 'Incorrect username or PIN.' });
+    res.status(401).json({ error: 'Name or PIN did not match. Double-check and try again.' });
     return;
   }
 

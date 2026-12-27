@@ -33,8 +33,6 @@ type ActiveTab = 'wishlists' | 'mylist' | 'shopping' | 'people' | 'admin';
 type AvailabilityFilter = 'all' | 'available' | 'claimed';
 type SortMode = 'priority' | 'price_asc' | 'price_desc' | 'newest';
 
-const HERO_IMAGE_URL = '/src/assets/images/hero_home_gifting_1797162044143.jpg';
-
 export default function App() {
   const [setupChecking, setSetupChecking] = useState(true);
   const [needsAdminSetup, setNeedsAdminSetup] = useState(false);
@@ -51,7 +49,6 @@ export default function App() {
   const [loadingClaims, setLoadingClaims] = useState(false);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState('');
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   // Filters & sorting
   const [availabilityFilter, setAvailabilityFilter] = useState<AvailabilityFilter>('all');
@@ -243,7 +240,7 @@ export default function App() {
       await api.unclaimItem(item.id);
       await refreshAll();
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not unclaim gift.');
+      setBannerError(err instanceof Error ? err.message : 'Could not update gift.');
     } finally {
       setActionBusyId(null);
     }
@@ -312,12 +309,7 @@ export default function App() {
   }
 
   if (needsAdminSetup) {
-    return (
-      <AdminSetupView
-        heroImageUrl={HERO_IMAGE_URL}
-        onCompleted={handleAdminSetupComplete}
-      />
-    );
+    return <AdminSetupView onCompleted={handleAdminSetupComplete} />;
   }
 
   const isViewingWishlistWorkspace = activeTab === 'wishlists' || activeTab === 'mylist';
@@ -441,7 +433,7 @@ export default function App() {
                 onClick={() => setAuthModalMode('login')}
                 className="px-4 py-2 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
-                Sign In
+                Your List
               </button>
             )}
           </div>
@@ -504,7 +496,7 @@ export default function App() {
         </nav>
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-10 space-y-12">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-8">
         {bannerError && (
           <div
             role="alert"
@@ -542,119 +534,53 @@ export default function App() {
           />
         )}
 
-        {/* Warm Personal Intro Split (Shown on Wishlists home) */}
-        {activeTab === 'wishlists' && !selectedItem && (
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch pb-8 border-b border-[#242D35]">
-            <div className="lg:col-span-5 flex flex-col justify-center space-y-5 py-2">
-              <p className="text-xs font-medium text-[#E5AE5D] tracking-wide">
-                Private to Friends &amp; Family · Local Home Server
-              </p>
-              <h1
-                className="text-4xl sm:text-[2.75rem] font-semibold leading-[1.12] tracking-tight text-[#F3F5F7]"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                Gift ideas for the people we care about.
-              </h1>
-              <p className="text-[15px] leading-relaxed text-[#A3B0BC] max-w-md">
-                Our shared home spot for birthdays, anniversaries, holidays, and thoughtful
-                surprises. Pick someone&apos;s list, claim an item so nobody buys a duplicate, or
-                keep your own PIN-protected list updated whenever an idea comes to mind.
-              </p>
-
-              <div className="pt-1 flex flex-wrap items-center gap-4">
-                {currentUser ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleOpenMyList();
-                      setEditingItem(null);
-                      setItemModalOpen(true);
-                    }}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap"
-                  >
-                    <Plus className="w-4 h-4" aria-hidden="true" />
-                    Add Gift to My List
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setAuthModalMode('register')}
-                    className="px-5 py-2.5 text-sm font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap"
-                  >
-                    Add Your Own List
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('people')}
-                  className="text-sm font-medium text-[#C3CDD6] hover:text-[#E5AE5D] underline underline-offset-4 decoration-[#3B4754] hover:decoration-[#E5AE5D] whitespace-nowrap"
-                >
-                  Everyone&apos;s lists ({users.length})
-                </button>
-              </div>
-
-              <div className="pt-3 border-t border-[#1E252B] flex items-start gap-2.5 text-xs text-[#8896A4] leading-relaxed">
-                <HardDrive className="w-4 h-4 text-[#E5AE5D] shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  Saved privately on our local server — not hosted on the public internet or shared
-                  with any third-party service.
-                </span>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7">
-              <div className="aspect-[16/9] lg:aspect-auto lg:h-full min-h-[260px] max-h-[390px] w-full rounded-2xl overflow-hidden bg-[#161B1F] border border-[#273038]">
-                {!heroImgFailed ? (
-                  <img
-                    src={HERO_IMAGE_URL}
-                    alt="Thoughtfully wrapped gift boxes in matte charcoal and oatmeal linen beside a warm candle on a dark oak table"
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImgFailed(true)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center p-8 bg-gradient-to-br from-[#1C2329] to-[#12161A]">
-                    <p
-                      className="text-2xl text-[#E5AE5D]"
-                      style={{ fontFamily: 'var(--font-display)' }}
-                    >
-                      Friends &amp; Family Wishlists
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
         {/* Main Wishlist Catalog & Management View */}
         {isViewingWishlistWorkspace && !selectedItem && (
-          <section className="space-y-7">
-            {/* Person Selector Bar (when browsing Wishlists) */}
+          <section className="space-y-6">
+            {/* Friendly Person Switcher (when browsing Wishlists) */}
             {activeTab === 'wishlists' && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-xs font-medium text-[#8896A4]">Choose someone&apos;s list</span>
-                  {loadingUsers && <span className="text-xs text-[#647382]">Updating...</span>}
+                  <span className="text-xs font-medium text-[#A3B0BC]">Whose list?</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-[#647382]">
+                    {loadingUsers ? (
+                      'Updating...'
+                    ) : (
+                      <>
+                        <HardDrive className="w-3.5 h-3.5 text-[#D99B43]" aria-hidden="true" />
+                        <span>Private · Local server</span>
+                      </>
+                    )}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
                   {users.map((person) => {
                     const active = person.username === selectedUsername;
+                    const initial = person.displayName.trim().charAt(0).toUpperCase() || '?';
                     return (
                       <button
                         key={person.id}
                         type="button"
                         onClick={() => handleSelectPerson(person.username, 'wishlists')}
-                        className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                        className={`inline-flex items-center gap-2 pl-2.5 pr-3.5 py-2 text-sm font-medium rounded-xl border transition-colors whitespace-nowrap shrink-0 ${
                           active
                             ? 'bg-[#D99B43] text-[#0E1113] border-[#D99B43] font-semibold'
-                            : 'bg-[#161B1F] text-[#C3CDD6] border-[#273038] hover:border-[#3A4754] hover:text-[#F3F5F7]'
+                            : 'bg-[#161B1F] text-[#D7E0E8] border-[#273038] hover:border-[#3A4754] hover:text-[#F3F5F7]'
                         }`}
                       >
-                        {person.displayName}
                         <span
-                          className={`ml-2 font-mono text-xs tabular-nums ${
+                          aria-hidden="true"
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
+                            active
+                              ? 'bg-[#0E1113]/15 text-[#0E1113]'
+                              : 'bg-[#222B33] text-[#E5AE5D]'
+                          }`}
+                        >
+                          {initial}
+                        </span>
+                        <span>{person.displayName}</span>
+                        <span
+                          className={`font-mono text-xs tabular-nums ${
                             active ? 'text-[#0E1113]/75' : 'text-[#8896A4]'
                           }`}
                         >
@@ -663,6 +589,17 @@ export default function App() {
                       </button>
                     );
                   })}
+
+                  {!currentUser && (
+                    <button
+                      type="button"
+                      onClick={() => setAuthModalMode('register')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-[#E5AE5D] bg-[#161B1F]/70 hover:bg-[#1C2329] border border-dashed border-[#34404C] hover:border-[#D99B43] rounded-xl transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>Add yours</span>
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -670,16 +607,25 @@ export default function App() {
             {/* Selected Wishlist Header */}
             {wishlist ? (
               <>
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#242D35]">
-                  <div className="space-y-2 max-w-2xl">
-                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#8896A4]">
-                      <span className="font-mono">@{wishlist.owner.username}</span>
-                      <span aria-hidden="true" className="text-[#414F5C]">
-                        ·
-                      </span>
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#242D35]">
+                  <div className="space-y-1.5 max-w-2xl">
+                    <h1
+                      className="text-2xl sm:text-3xl font-semibold text-[#F3F5F7]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      {wishlist.isOwner
+                        ? 'Your Wishlist'
+                        : `${wishlist.owner.displayName}'s Wishlist`}
+                    </h1>
+
+                    {wishlist.owner.bio && (
+                      <p className="text-sm text-[#A3B0BC] leading-relaxed">{wishlist.owner.bio}</p>
+                    )}
+
+                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#8896A4] pt-0.5">
                       <span className="font-mono tabular-nums">
                         {wishlist.owner.itemCount}{' '}
-                        {wishlist.owner.itemCount === 1 ? 'item' : 'items'}
+                        {wishlist.owner.itemCount === 1 ? 'gift' : 'gifts'}
                       </span>
                       {!wishlist.spoilerShieldActive && (
                         <>
@@ -693,7 +639,7 @@ export default function App() {
                             ·
                           </span>
                           <span className="font-mono tabular-nums">
-                            {wishlist.owner.claimedCount} claimed
+                            {wishlist.owner.claimedCount} purchased
                           </span>
                         </>
                       )}
@@ -702,23 +648,10 @@ export default function App() {
                           <span aria-hidden="true" className="text-[#414F5C]">
                             ·
                           </span>
-                          <span className="font-medium text-[#F28B82]">Private draft</span>
+                          <span className="font-medium text-[#F28B82]">Hidden from others</span>
                         </>
                       )}
                     </div>
-
-                    <h2
-                      className="text-3xl font-semibold text-[#F3F5F7]"
-                      style={{ fontFamily: 'var(--font-display)' }}
-                    >
-                      {wishlist.isOwner
-                        ? 'Your Wishlist'
-                        : `${wishlist.owner.displayName}'s Wishlist`}
-                    </h2>
-
-                    {wishlist.owner.bio && (
-                      <p className="text-sm text-[#A3B0BC] leading-relaxed">{wishlist.owner.bio}</p>
-                    )}
                   </div>
 
                   {wishlist.isOwner && (
@@ -727,7 +660,7 @@ export default function App() {
                         type="button"
                         onClick={() => setRevealOwnClaims((prev) => !prev)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#E2E8EE] bg-[#161B1F] border border-[#2D3842] hover:bg-[#1E252B] rounded-lg transition-colors whitespace-nowrap"
-                        title="Toggle visibility of claimed items on your own list"
+                        title="Toggle visibility of purchased items on your own list"
                       >
                         {wishlist.spoilerShieldActive ? (
                           <>
@@ -737,7 +670,7 @@ export default function App() {
                         ) : (
                           <>
                             <Eye className="w-3.5 h-3.5 text-[#F28B82]" aria-hidden="true" />
-                            Showing Claims
+                            Showing Purchased
                           </>
                         )}
                       </button>
@@ -790,7 +723,7 @@ export default function App() {
                           [
                             ['all', 'All'],
                             ['available', 'Available'],
-                            ['claimed', 'Claimed'],
+                            ['claimed', 'Purchased'],
                           ] as const
                         ).map(([val, label]) => (
                           <button
@@ -957,15 +890,12 @@ export default function App() {
 
       {/* Quiet Personal Footer */}
       <footer className="mt-auto border-t border-[#242D35] bg-[#14191D]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#8896A4]">
-          <p>Wishlist · Private to friends &amp; family</p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <p className="inline-flex items-center gap-2">
-              <HardDrive className="w-3.5 h-3.5 text-[#E5AE5D] shrink-0" aria-hidden="true" />
-              <span>Saved on our local server · Never on the public internet · GBP (£)</span>
-            </p>
-            <PWAInstallButton />
-          </div>
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#8896A4]">
+          <p className="inline-flex items-center gap-2">
+            <HardDrive className="w-3.5 h-3.5 text-[#E5AE5D] shrink-0" aria-hidden="true" />
+            <span>Friends &amp; family wishlist · Saved privately on our local server</span>
+          </p>
+          <PWAInstallButton />
         </div>
       </footer>
 
@@ -973,6 +903,7 @@ export default function App() {
       {authModalMode && (
         <AuthModal
           initialMode={authModalMode}
+          users={users}
           onClose={() => setAuthModalMode(null)}
           onSuccess={handleAuthSuccess}
         />

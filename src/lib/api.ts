@@ -101,9 +101,9 @@ export const api = {
 
   async setupAdmin(payload: {
     displayName: string;
-    username: string;
+    username?: string;
     pin: string;
-    bio: string;
+    bio?: string;
   }): Promise<{ token: string; user: AuthUser }> {
     return request('/api/setup/admin', {
       method: 'POST',
@@ -113,9 +113,9 @@ export const api = {
 
   async register(payload: {
     displayName: string;
-    username: string;
+    username?: string;
     pin: string;
-    bio: string;
+    bio?: string;
   }): Promise<{ token: string; user: AuthUser }> {
     return request('/api/auth/register', {
       method: 'POST',
@@ -124,7 +124,8 @@ export const api = {
   },
 
   async login(payload: {
-    username: string;
+    name?: string;
+    username?: string;
     pin: string;
   }): Promise<{ token: string; user: AuthUser }> {
     return request('/api/auth/login', {

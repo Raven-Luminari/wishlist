@@ -38,7 +38,7 @@ export function ClaimModal({
       });
       onClaimed();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not claim gift.');
+      setError(err instanceof Error ? err.message : 'Could not update gift.');
     } finally {
       setSubmitting(false);
     }
@@ -58,7 +58,7 @@ export function ClaimModal({
             className="text-xl font-semibold text-[#F3F5F7]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            Reserve this gift
+            Mark as purchased
           </h2>
           <button
             type="button"
@@ -108,15 +108,14 @@ export function ClaimModal({
 
           {currentUser ? (
             <p className="text-xs text-[#A3B0BC] leading-relaxed">
-              Claiming as <span className="font-semibold text-[#F3F5F7]">{currentUser.displayName}</span>.
-              Everyone else will see this gift is taken so nobody buys a duplicate. {recipientName}&apos;s
-              spoiler shield keeps the surprise hidden.
+              Others will see you&apos;ve got this one so nobody buys a duplicate.{' '}
+              {recipientName}&apos;s surprise stays hidden.
             </p>
           ) : (
             <div className="space-y-3">
               <div>
                 <label htmlFor="guest-claimer-name" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
-                  Your Name
+                  Your First Name
                 </label>
                 <input
                   id="guest-claimer-name"
@@ -130,13 +129,13 @@ export function ClaimModal({
                 />
               </div>
               <p className="text-xs text-[#8896A4] leading-relaxed">
-                Want to keep track of all your claimed gifts in one Shopping List?{' '}
+                Want to keep track of all your gifts in one list?{' '}
                 <button
                   type="button"
                   onClick={onOpenAuth}
                   className="font-medium text-[#E5AE5D] hover:underline"
                 >
-                  Sign in or create an account
+                  Open Your List
                 </button>
                 .
               </p>
@@ -146,7 +145,7 @@ export function ClaimModal({
           {currentUser && (
             <div>
               <label htmlFor="claim-private-note" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
-                Private Shopping Note (only visible to you)
+                Private Note (optional, only visible to you)
               </label>
               <input
                 id="claim-private-note"
@@ -173,7 +172,7 @@ export function ClaimModal({
               disabled={submitting}
               className="px-5 py-2.5 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
             >
-              {submitting ? 'Reserving...' : 'Confirm Claim'}
+              {submitting ? 'Saving...' : 'Mark as purchased'}
             </button>
           </div>
         </form>

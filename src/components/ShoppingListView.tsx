@@ -30,11 +30,11 @@ export function ShoppingListView({
           className="text-3xl font-semibold text-[#F3F5F7]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Keep track of every gift you&apos;ve claimed
+          Your Shopping List
         </h2>
         <p className="text-sm text-[#A3B0BC] leading-relaxed max-w-md mx-auto">
-          Sign in with your PIN to see a private checklist of all the gifts you have reserved
-          across friends and family, tick off what is bought and wrapped, and see your total spend.
+          Open your list with your first name and PIN to see every gift you&apos;ve marked as
+          purchased, tick off wrapping, and see your total spend.
         </p>
         <div>
           <button
@@ -42,7 +42,7 @@ export function ShoppingListView({
             onClick={onOpenAuth}
             className="px-5 py-2.5 text-sm font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap"
           >
-            Sign In or Create Account
+            Open Your List
           </button>
         </div>
       </section>
@@ -96,7 +96,7 @@ export function ShoppingListView({
 
         <div className="flex flex-wrap items-center gap-6 text-sm">
           <div>
-            <span className="block text-xs text-[#8896A4]">Claimed</span>
+            <span className="block text-xs text-[#8896A4]">Gifts</span>
             <span className="font-mono tabular-nums font-medium text-[#F3F5F7]">{claims.length}</span>
           </div>
           <div>
@@ -130,14 +130,14 @@ export function ShoppingListView({
       )}
 
       {loading ? (
-        <div className="py-12 text-center text-sm text-[#8896A4]">Loading your claimed gifts...</div>
+        <div className="py-12 text-center text-sm text-[#8896A4]">Loading your shopping list...</div>
       ) : claims.length === 0 ? (
         <div className="py-16 text-center bg-[#161B1F] border border-[#273038] rounded-xl space-y-2">
           <ShoppingBag className="w-7 h-7 text-[#647382] mx-auto" strokeWidth={1.5} />
-          <p className="text-base font-medium text-[#F3F5F7]">No gifts claimed yet</p>
+          <p className="text-base font-medium text-[#F3F5F7]">Nothing on your shopping list yet</p>
           <p className="text-sm text-[#8896A4] max-w-sm mx-auto">
-            Browse friends and family wishlists and click &ldquo;Claim Gift&rdquo; on anything you
-            plan to buy.
+            Browse friends and family wishlists and tap &ldquo;Mark as purchased&rdquo; on anything
+            you&apos;ve bought.
           </p>
         </div>
       ) : (
@@ -231,7 +231,7 @@ export function ShoppingListView({
                     className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-[#8896A4] hover:text-[#FCA5A5] hover:bg-[#2B1418] rounded-lg transition-colors whitespace-nowrap"
                   >
                     <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    Release
+                    Undo
                   </button>
                 </div>
               </div>

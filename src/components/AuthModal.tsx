@@ -1,58 +1,55 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Lock, X } from 'lucide-react';
-import type { AuthUser } from '../types';
+import type { AuthUser, PublicUser } from '../types';
 import { api, setSessionToken } from '../lib/api';
 
 interface AuthModalProps {
   initialMode?: 'login' | 'register';
+  users?: PublicUser[];
   onClose: () => void;
   onSuccess: (user: AuthUser) => void;
 }
 
-function suggestUsername(displayName: string): string {
-  return displayName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 24);
-}
-
-export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthModalProps) {
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
-  const [displayName, setDisplayName] = useState('');
-  const [username, setUsername] = useState('');
-  const [usernameTouched, setUsernameTouched] = useState(false);
+export function AuthModal({
+  initialMode = 'login',
+  users = [],
+  onClose,
+  onSuccess,
+}: AuthModalProps) {
+  const [mode, setMode] = useState<'login' | 'register'>(
+    users.length === 0 ? 'register' : initialMode
+  );
+  const [firstName, setFirstName] = useState('');
   const [pin, setPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [bio, setBio] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const pinInputRef = useRef<HTMLInputElement>(null);
 
-  const handleDisplayNameChange = (value: string) => {
-    setDisplayName(value);
-    if (!usernameTouched) {
-      setUsername(suggestUsername(value));
-    }
+  const handleSelectExisting = (person: PublicUser) => {
+    setFirstName(person.displayName);
+    setError('');
+    pinInputRef.current?.focus();
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (mode === 'register' && pin !== confirmPin) {
-      setError('PINs do not match.');
+    const trimmedName = firstName.trim();
+    if (trimmedName.length < 2) {
+      setError('Enter your first name (at least 2 letters).');
       return;
     }
 
     setSubmitting(true);
     try {
       if (mode === 'register') {
-        const res = await api.register({ displayName, username, pin, bio });
+        const res = await api.register({ displayName: trimmedName, pin });
         setSessionToken(res.token);
         onSuccess(res.user);
       } else {
-        const res = await api.login({ username, pin });
+        const res = await api.login({ name: trimmedName, pin });
         setSessionToken(res.token);
         onSuccess(res.user);
       }
@@ -71,25 +68,31 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
       aria-labelledby="auth-modal-title"
     >
       <div className="w-full max-w-md bg-[#161B1F] border border-[#273038] rounded-2xl shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#242D35]">
-          <h2
-            id="auth-modal-title"
-            className="text-xl font-semibold text-[#F3F5F7]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            {mode === 'login' ? 'Sign in with your PIN' : 'Add your own wishlist'}
-          </h2>
+        <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4">
+          <div className="space-y-1">
+            <h2
+              id="auth-modal-title"
+              className="text-2xl font-semibold text-[#F3F5F7]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              {mode === 'login' ? 'Your List' : 'Start Your List'}
+            </h2>
+            <p className="text-xs text-[#A3B0BC] leading-relaxed">
+              Private site for friends &amp; family — no email or password, just your first name
+              and a quick PIN.
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 text-[#8896A4] hover:text-[#F3F5F7] rounded-lg hover:bg-[#1E252B] transition-colors"
+            className="p-2 -mr-2 -mt-1 text-[#8896A4] hover:text-[#F3F5F7] rounded-lg hover:bg-[#1E252B] transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="px-6 pt-5">
+        <div className="px-6">
           <div className="grid grid-cols-2 gap-1 p-1 bg-[#0E1113] border border-[#242D35] rounded-lg">
             <button
               type="button"
@@ -103,7 +106,7 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
                   : 'text-[#8896A4] hover:text-[#F3F5F7]'
               }`}
             >
-              Sign In
+              Open My List
             </button>
             <button
               type="button"
@@ -117,7 +120,7 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
                   : 'text-[#8896A4] hover:text-[#F3F5F7]'
               }`}
             >
-              Create Account
+              I&apos;m New Here
             </button>
           </div>
         </div>
@@ -132,48 +135,53 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
             </div>
           )}
 
-          {mode === 'register' && (
-            <div>
-              <label htmlFor="auth-display-name" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
-                Your Name
-              </label>
-              <input
-                id="auth-display-name"
-                type="text"
-                required
-                value={displayName}
-                onChange={(e) => handleDisplayNameChange(e.target.value)}
-                placeholder="e.g. Alex"
-                maxLength={60}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:text-[#647382] focus:border-[#D99B43]"
-              />
+          {mode === 'login' && users.length > 0 && (
+            <div className="space-y-2">
+              <span className="block text-xs font-medium text-[#C3CDD6]">Tap your name</span>
+              <div className="flex flex-wrap gap-2">
+                {users.map((person) => {
+                  const selected =
+                    firstName.trim().toLowerCase() === person.displayName.toLowerCase();
+                  return (
+                    <button
+                      key={person.id}
+                      type="button"
+                      onClick={() => handleSelectExisting(person)}
+                      className={`px-3.5 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                        selected
+                          ? 'bg-[#D99B43] text-[#0E1113] border-[#D99B43] font-semibold'
+                          : 'bg-[#0E1113] text-[#E2E8EE] border-[#2D3842] hover:border-[#41505E]'
+                      }`}
+                    >
+                      {person.displayName}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
           <div>
-            <label htmlFor="auth-username" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
-              Username
+            <label htmlFor="auth-first-name" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
+              {mode === 'login' && users.length > 0 ? 'Or type your first name' : 'First Name'}
             </label>
             <input
-              id="auth-username"
+              id="auth-first-name"
               type="text"
               required
-              autoComplete="username"
-              value={username}
-              onChange={(e) => {
-                setUsernameTouched(true);
-                setUsername(e.target.value.toLowerCase());
-              }}
-              placeholder="e.g. alex"
-              maxLength={30}
-              className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:text-[#647382] focus:border-[#D99B43]"
+              autoComplete="given-name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              placeholder="e.g. Sarah"
+              maxLength={60}
+              className="w-full px-3.5 py-2.5 text-sm bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:text-[#647382] focus:border-[#D99B43]"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label htmlFor="auth-pin" className="block text-xs font-medium text-[#C3CDD6]">
-                Account PIN (4–8 digits)
+                {mode === 'login' ? 'Your PIN' : 'Pick a simple PIN (4–8 numbers)'}
               </label>
               <button
                 type="button"
@@ -185,6 +193,7 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
               </button>
             </div>
             <input
+              ref={pinInputRef}
               id="auth-pin"
               type={showPin ? 'text' : 'password'}
               inputMode="numeric"
@@ -197,52 +206,16 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
             />
           </div>
 
-          {mode === 'register' && (
-            <>
-              <div>
-                <label htmlFor="auth-confirm-pin" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
-                  Confirm PIN
-                </label>
-                <input
-                  id="auth-confirm-pin"
-                  type={showPin ? 'text' : 'password'}
-                  inputMode="numeric"
-                  pattern="[0-9]{4,8}"
-                  required
-                  value={confirmPin}
-                  onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                  placeholder="Re-enter your PIN"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:tracking-normal placeholder:font-sans placeholder:text-[#647382] focus:border-[#D99B43]"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="auth-bio" className="block text-xs font-medium text-[#C3CDD6] mb-1.5">
-                  Sizing &amp; Gift Notes (optional)
-                </label>
-                <textarea
-                  id="auth-bio"
-                  rows={2}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="e.g. Jumper size M, UK shoe 9, birthday in April, loves specialty coffee"
-                  maxLength={260}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#0E1113] border border-[#2D3842] rounded-lg text-[#F3F5F7] placeholder:text-[#647382] focus:border-[#D99B43] resize-none"
-                />
-              </div>
-            </>
-          )}
-
           <p className="text-xs text-[#8896A4] flex items-start gap-2 leading-relaxed">
             <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#E5AE5D]" aria-hidden="true" />
             <span>
               {mode === 'login'
-                ? 'Your PIN keeps editing and your private shopping list locked to you. Everything stays saved on our local home server.'
-                : 'Stored locally on our private server with a hashed PIN — never shared outside friends and family.'}
+                ? 'Just keeps your list and shopping notes private to you.'
+                : 'Just so only you can edit your list. Stored locally on our home server.'}
             </span>
           </p>
 
-          <div className="pt-2 flex items-center justify-end gap-2.5">
+          <div className="pt-1 flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
@@ -256,10 +229,10 @@ export function AuthModal({ initialMode = 'login', onClose, onSuccess }: AuthMod
               className="px-5 py-2.5 text-xs font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
             >
               {submitting
-                ? 'Please wait...'
+                ? 'Opening...'
                 : mode === 'login'
-                  ? 'Sign In'
-                  : 'Create Wishlist'}
+                  ? 'Open My List'
+                  : 'Start My List'}
             </button>
           </div>
         </form>

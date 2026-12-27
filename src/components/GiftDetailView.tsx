@@ -202,15 +202,15 @@ export function GiftDetailView({
             </div>
           )}
 
-          {/* Claim Status */}
+          {/* Purchased Status */}
           {!isOwner && item.isClaimed && (
             <div className="pt-5 border-t border-[#242D35] flex items-start gap-2.5 text-sm text-[#C3CDD6]">
               <Check className="w-4 h-4 text-[#6EE7B7] shrink-0 mt-0.5" aria-hidden="true" />
               <div className="space-y-1">
                 <p className="font-medium text-[#F3F5F7]">
                   {item.claimedByMe || canGuestUnclaim
-                    ? 'Claimed by you — reserved so nobody buys a duplicate'
-                    : `Claimed by ${item.claimedByName ?? 'a friend'}`}
+                    ? 'Marked as purchased by you — hidden from duplicate buyers'
+                    : `Purchased by ${item.claimedByName ?? 'someone'}`}
                 </p>
                 {item.claimedByMe && item.claimNote && (
                   <p className="text-xs text-[#8896A4]">Your note: {item.claimNote}</p>
@@ -222,7 +222,7 @@ export function GiftDetailView({
           {isOwner && !spoilerShieldActive && item.isClaimed && (
             <div className="pt-5 border-t border-[#242D35] flex items-center gap-2 text-sm font-medium text-[#6EE7B7]">
               <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Claimed by {item.claimedByName ?? 'someone'}</span>
+              <span>Purchased by {item.claimedByName ?? 'someone'}</span>
             </div>
           )}
 
@@ -254,11 +254,11 @@ export function GiftDetailView({
                     className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#E2E8EE] border border-[#34404A] bg-[#0E1113] hover:bg-[#1E252B] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
                   >
                     <Undo2 className="w-4 h-4" aria-hidden="true" />
-                    {item.claimedByMe || canGuestUnclaim ? 'Unclaim Gift' : 'Clear Claim'}
+                    Mark as available
                   </button>
                 ) : (
                   <span className="text-sm font-medium text-[#8896A4] whitespace-nowrap">
-                    Already reserved
+                    Already purchased
                   </span>
                 )
               ) : (
@@ -268,7 +268,7 @@ export function GiftDetailView({
                   onClick={() => onClaim(item)}
                   className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#0E1113] bg-[#D99B43] hover:bg-[#E3AB59] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
                 >
-                  Claim Gift
+                  Mark as purchased
                 </button>
               ))}
 
@@ -280,7 +280,7 @@ export function GiftDetailView({
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-[#A3B0BC] hover:text-[#F3F5F7] hover:bg-[#1E252B] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
               >
                 <Undo2 className="w-4 h-4" aria-hidden="true" />
-                Clear Claim
+                Mark as available
               </button>
             )}
 
