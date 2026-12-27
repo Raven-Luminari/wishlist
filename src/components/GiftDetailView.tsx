@@ -73,6 +73,7 @@ export function GiftDetailView({
   const storeHostname = safeStoreUrl ? getHostname(safeStoreUrl) : '';
   const addedDate = formatAddedDate(item.createdAt);
 
+  const showAsPurchased = item.isClaimed && (!isOwner || !spoilerShieldActive);
   const canGuestUnclaim = !isOwner && item.isClaimed && hasGuestClaimToken(item.id);
   const canUnclaim =
     item.claimedByMe ||
@@ -104,19 +105,23 @@ export function GiftDetailView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
         {/* Left: Product Image / Warm Editorial Plate */}
         <div className="lg:col-span-6">
-          <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#161B1F] border border-[#273038]">
+          <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#0E1113] border border-[#273038]">
             {showImage ? (
               <img
                 src={item.imageUrl}
                 alt={item.title}
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className={`w-full h-full object-cover ${
-                  item.isClaimed && !isOwner ? 'opacity-65 grayscale-[25%]' : ''
+                className={`w-full h-full object-cover transition-all duration-300 ${
+                  showAsPurchased ? 'opacity-30 grayscale brightness-75' : ''
                 }`}
               />
             ) : (
-              <div className="w-full h-full flex flex-col justify-between p-8 bg-gradient-to-br from-[#1C2329] via-[#171D22] to-[#12161A]">
+              <div
+                className={`w-full h-full flex flex-col justify-between p-8 bg-gradient-to-br from-[#1C2329] via-[#171D22] to-[#12161A] transition-opacity duration-300 ${
+                  showAsPurchased ? 'opacity-30 grayscale' : ''
+                }`}
+              >
                 <div className="flex items-center justify-end text-[#8896A4]">
                   <Gift className="w-5 h-5 text-[#5D6B78]" strokeWidth={1.6} />
                 </div>
@@ -128,6 +133,18 @@ export function GiftDetailView({
                     {item.title}
                   </p>
                 </div>
+              </div>
+            )}
+
+            {showAsPurchased && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-[#0E1113]/45 flex items-center justify-center pointer-events-none"
+              >
+                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0E1113]/85 border border-[#2D3842] text-sm font-semibold text-[#A7F3D0] tracking-wide">
+                  <Check className="w-4 h-4 shrink-0" />
+                  Purchased
+                </span>
               </div>
             )}
           </div>

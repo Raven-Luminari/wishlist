@@ -36,6 +36,7 @@ export function GiftCard({
 }: GiftCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImage = Boolean(item.imageUrl && isSafeImageSrc(item.imageUrl) && !imgFailed);
+  const showAsPurchased = item.isClaimed && (!isOwner || !spoilerShieldActive);
   const canGuestUnclaim = !isOwner && item.isClaimed && hasGuestClaimToken(item.id);
   const canUnclaim =
     item.claimedByMe ||
@@ -47,7 +48,7 @@ export function GiftCard({
   return (
     <article
       className={`group flex flex-col bg-[#161B1F] border border-[#273038] rounded-xl overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 hover:border-[#34404A] ${
-        item.isClaimed && !isOwner ? 'bg-[#13171B]' : ''
+        showAsPurchased ? 'bg-[#121619] border-[#20272E]' : ''
       }`}
     >
       {/* Clickable 4:3 Visual Frame — Opens Details Page */}
@@ -55,7 +56,7 @@ export function GiftCard({
         type="button"
         onClick={() => onOpenDetails(item)}
         aria-label={`View details for ${item.title}`}
-        className="relative block aspect-[4/3] w-full bg-[#1C2329] overflow-hidden border-b border-[#242D35] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D99B43]"
+        className="relative block aspect-[4/3] w-full bg-[#0E1113] overflow-hidden border-b border-[#242D35] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D99B43]"
       >
         {showImage ? (
           <img
@@ -63,14 +64,16 @@ export function GiftCard({
             alt={item.title}
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
-              item.isClaimed && !isOwner ? 'opacity-50 grayscale-[35%]' : ''
+            className={`w-full h-full object-cover transition-all duration-300 ${
+              showAsPurchased
+                ? 'opacity-30 grayscale brightness-75'
+                : 'group-hover:scale-[1.02]'
             }`}
           />
         ) : (
           <div
-            className={`w-full h-full flex flex-col justify-between p-6 bg-gradient-to-br from-[#1C2329] via-[#171D22] to-[#12161A] ${
-              item.isClaimed && !isOwner ? 'opacity-55' : ''
+            className={`w-full h-full flex flex-col justify-between p-6 bg-gradient-to-br from-[#1C2329] via-[#171D22] to-[#12161A] transition-opacity duration-300 ${
+              showAsPurchased ? 'opacity-30 grayscale' : ''
             }`}
           >
             <div className="flex items-center justify-end text-[#8896A4]">
@@ -84,6 +87,18 @@ export function GiftCard({
                 {item.title}
               </p>
             </div>
+          </div>
+        )}
+
+        {showAsPurchased && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[#0E1113]/45 flex items-center justify-center pointer-events-none"
+          >
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E1113]/85 border border-[#2D3842] text-xs font-semibold text-[#A7F3D0] tracking-wide">
+              <Check className="w-3.5 h-3.5 shrink-0" />
+              Purchased
+            </span>
           </div>
         )}
       </button>
